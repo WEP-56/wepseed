@@ -9,6 +9,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/monogram.dart';
 import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
+import '../../desktop/desk_state.dart';
+import '../../desktop/desk_tokens.dart';
 import '../../providers/comment_providers.dart';
 import '../../providers/netizen_providers.dart';
 import '../../providers/settings_provider.dart';
@@ -24,7 +26,12 @@ Future<void> showCommentSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.4),
+      barrierColor: Colors.black.withValues(alpha: 0.46),
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 440),
+        reverseDuration: const Duration(milliseconds: 280),
+        curve: DeskTokens.paperEase,
+      ),
       builder: (context) => CommentSheet(articleId: articleId),
     );
   } finally {
@@ -33,9 +40,14 @@ Future<void> showCommentSheet(
 }
 
 class CommentSheet extends ConsumerStatefulWidget {
-  const CommentSheet({super.key, required this.articleId});
+  const CommentSheet({
+    super.key,
+    required this.articleId,
+    this.asDeskSheet = false,
+  });
 
   final String articleId;
+  final bool asDeskSheet;
 
   @override
   ConsumerState<CommentSheet> createState() => _CommentSheetState();
@@ -52,6 +64,11 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (widget.asDeskSheet) {
+        ref
+            .read(commentActivityProvider.notifier)
+            .setViewing(widget.articleId, true);
+      }
       ref
           .read(commentControllerProvider)
           .ensureGenerated(
@@ -63,6 +80,11 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
 
   @override
   void dispose() {
+    if (widget.asDeskSheet) {
+      ref
+          .read(commentActivityProvider.notifier)
+          .setViewing(widget.articleId, false);
+    }
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -106,66 +128,54 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
       return result;
     }
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              height: height,
-              decoration: BoxDecoration(
-                color: (isDark ? AppColors.inkElevated : AppColors.canvas)
-                    .withValues(alpha: 0.98),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(18),
-                ),
-                border: Border.all(
-                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                  width: 0.5,
+    final column = Column(
+      children: [
+        if (!widget.asDeskSheet) ...[
+          const SizedBox(height: 10),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: (isDark ? Colors.white : Colors.black).withValues(
+                alpha: 0.12,
+              ),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+        ] else
+          const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Row(
+            children: [
+              Text(
+                '评论 · ${comments.length}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: (isDark ? Colors.white : Colors.black).withValues(
-                        alpha: 0.12,
-                      ),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                    child: Row(
-                      children: [
-                        Text(
-                          '评论 · ${comments.length}',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (activity.isBusy) ...[
-                          const SizedBox(width: 10),
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 1.6),
-                          ),
-                        ],
-                        const Spacer(),
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
+              if (activity.isBusy) ...[
+                const SizedBox(width: 10),
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.6),
+                ),
+              ],
+              const Spacer(),
+              IconButton(
+                onPressed: () {
+                  if (widget.asDeskSheet) {
+                    closeDeskSheetOrPop(context, ref);
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+        ),
                   Expanded(
                     child: comments.isEmpty && !activity.isBusy
                         ? Center(
@@ -310,6 +320,90 @@ class _CommentSheetState extends ConsumerState<CommentSheet> {
                     ),
                   ),
                 ],
+              );
+
+    if (widget.asDeskSheet) {
+      return Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: Padding(
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: column,
+        ),
+      );
+    }
+
+    final tokens = DeskTokens.of(context);
+    final sheetRadius = const BorderRadius.vertical(top: Radius.circular(18));
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: sheetRadius,
+            boxShadow: [
+              BoxShadow(
+                color: tokens.castNear,
+                offset: const Offset(0, -1),
+                blurRadius: 6,
+              ),
+              BoxShadow(
+                color: tokens.castMid,
+                offset: const Offset(0, -12),
+                blurRadius: 34,
+                spreadRadius: -4,
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: sheetRadius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: (isDark ? tokens.paper : AppColors.paper).withValues(
+                    alpha: 0.97,
+                  ),
+                  borderRadius: sheetRadius,
+                ),
+                child: Stack(
+                  children: [
+                    column,
+                    // Paper-cut top edge: 1px lit rim + subtle backlit falloff.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: 18,
+                      child: IgnorePointer(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: const [0.0, 0.7],
+                                  colors: [tokens.cutFace, Colors.transparent],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: 0,
+                              height: 1,
+                              child: ColoredBox(color: tokens.cut),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum MeEventType { bookmark, chat, dwell, binge, streak, nightOwl }
+enum MeEventType { bookmark, chat, dwell, binge, streak, nightOwl, specimen }
 
 enum CommentTrigger { off, onBrowse, onOpenComments }
 

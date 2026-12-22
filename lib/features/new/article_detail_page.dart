@@ -3,15 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
+import '../../core/utils/html_entities.dart';
 import '../../core/utils/monogram.dart';
 import '../../core/utils/open_url.dart';
 import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
+import '../../desktop/desk_state.dart';
+import '../../desktop/desk_tokens.dart';
 import '../../providers/article_providers.dart';
 import '../../providers/comment_providers.dart';
 import '../../providers/core_providers.dart';
@@ -39,10 +41,16 @@ class ArticleDetailPage extends ConsumerStatefulWidget {
 
 class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   static const _dwellThreshold = Duration(seconds: 180);
+  static const _hushDelay = Duration(seconds: 7);
 
+  final _scrollController = ScrollController();
   Timer? _dwellTimer;
+  Timer? _hushTimer;
   bool _dwellLogged = false;
   bool _commentSheetOpen = false;
+  bool _scrolled = false;
+  bool _chromeVisible = true;
+  double _lastScrollPixels = 0;
   String? _tocArticleId;
   List<ScrubEntry> _tocEntries = const [];
 
@@ -52,6 +60,55 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     _tocEntries = scrubEntriesFromHeadings(
       extractHeadingMeta(article.contentHtml),
     );
+  }
+
+  void _armHushTimer() {
+    _hushTimer?.cancel();
+    if (!_scrolled || !_chromeVisible) return;
+    _hushTimer = Timer(_hushDelay, () {
+      if (mounted && _scrolled && _chromeVisible && !_commentSheetOpen) {
+        setState(() => _chromeVisible = false);
+      }
+    });
+  }
+
+  void _setChromeVisible(bool visible) {
+    if (_chromeVisible != visible) {
+      setState(() => _chromeVisible = visible);
+    }
+    if (visible) {
+      _armHushTimer();
+    } else {
+      _hushTimer?.cancel();
+    }
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final pixels = notification.metrics.pixels;
+    final nextScrolled = pixels > 16;
+    if (nextScrolled != _scrolled) {
+      setState(() => _scrolled = nextScrolled);
+    }
+
+    if (notification is ScrollUpdateNotification) {
+      final delta = pixels - _lastScrollPixels;
+      _lastScrollPixels = pixels;
+      if (pixels < 48) {
+        _setChromeVisible(true);
+      } else if (delta > 10 && pixels > 96) {
+        _setChromeVisible(false);
+      } else if (delta < -14) {
+        _setChromeVisible(true);
+      }
+    } else if (notification is ScrollEndNotification) {
+      _lastScrollPixels = pixels;
+      if (_chromeVisible && _scrolled) _armHushTimer();
+    }
+    return false;
   }
 
   @override
@@ -79,6 +136,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   @override
   void dispose() {
     _dwellTimer?.cancel();
+    _hushTimer?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -186,6 +245,10 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   }
 
   Future<void> _openComments(String articleId) async {
+    if (DeskScope.maybeOf(context) != null) {
+      await openCommentsRoute(context, ref, articleId);
+      return;
+    }
     if (_commentSheetOpen) return;
     _commentSheetOpen = true;
     try {
@@ -201,11 +264,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
 
   /// 有下层栈则 pop；通知冷启/清栈时回壳，避免直接出应用。
   void _leaveDetail(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/');
-    }
+    closeDeskSheetOrPop(context, ref);
   }
 
   @override
@@ -239,6 +298,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     final commentActivity =
         ref.watch(commentActivityProvider)[article.id] ??
         const CommentActivity();
+    final commentCount =
+        ref.watch(commentsForArticleProvider(article.id)).value?.length ?? 0;
     _syncToc(article);
     final secondaryText = isDark
         ? const Color(0xFFC4C4C4)
@@ -247,6 +308,28 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
         ? const Color(0xFF9A9A9A)
         : AppColors.textTertiaryLight;
     final hasToc = _tocEntries.length >= 2;
+    final deskScope = DeskScope.maybeOf(context);
+    final isWideDesk = deskScope != null && !deskScope.narrow;
+    final paperColor = theme.scaffoldBackgroundColor;
+    final hasCover =
+        article.mediaType != ArticleMediaType.video && article.hasImage;
+    final overCover = hasCover && !_scrolled;
+    final displayTitle = decodeHtmlEntities(article.title);
+    final displaySummary = decodeHtmlEntities(article.summary);
+
+    void toggleBookmark() {
+      HapticFeedback.mediumImpact();
+      ref.read(articleActionsProvider).toggleBookmark(article.id);
+    }
+
+    void openTalk() {
+      HapticFeedback.selectionClick();
+      if (article.mediaType == ArticleMediaType.blog) {
+        _openComments(article.id);
+      } else {
+        showMediaLlmChat(context, article);
+      }
+    }
 
     return PopScope(
       canPop: false,
@@ -257,210 +340,313 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       child: Scaffold(
         body: Stack(
           children: [
-            CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                if (article.mediaType == ArticleMediaType.video)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(12, top + 54, 12, 10),
-                      child: DetailMediaPlayer(
-                        article: article,
-                        onExternalOpen: () => _openMediaExternal(article),
-                      ),
-                    ),
-                  )
-                else if (article.hasImage)
-                  _CoverSliver(article: article, isDark: isDark)
-                else
-                  SliverToBoxAdapter(child: SizedBox(height: top + 52)),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(hasToc ? 28 : 22, 8, 22, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            MonogramAvatar(
-                              label: article.source.name,
-                              size: 28,
-                              seed: article.source.id,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                article.source.name,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              relativeTime(article.publishedAt),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: tertiaryText,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          article.title,
-                          style: theme.textTheme.displayMedium?.copyWith(
-                            fontSize: 26,
-                            height: 1.22,
-                            letterSpacing: -0.7,
-                            fontWeight: FontWeight.w700,
-                            color: isDark
-                                ? const Color(0xFFF5F5F5)
-                                : AppColors.textPrimaryLight,
-                          ),
-                        ),
-                        if (article.showSummaryAsLead) ...[
-                          const SizedBox(height: 14),
-                          Text(
-                            article.summary,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: secondaryText,
-                              height: 1.55,
-                              fontSize: 15.5,
-                            ),
-                          ),
-                        ],
-                        if (article.mediaType == ArticleMediaType.audio) ...[
-                          const SizedBox(height: 20),
-                          DetailMediaPlayer(
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScrollNotification,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: isWideDesk
+                    ? null
+                    : () => _setChromeVisible(!_chromeVisible),
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    if (article.mediaType == ArticleMediaType.video)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(12, top + 58, 12, 10),
+                          child: DetailMediaPlayer(
                             article: article,
                             onExternalOpen: () => _openMediaExternal(article),
                           ),
-                        ],
-                        if (article.tags.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: article.tags
-                                .map(
-                                  (t) => Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? AppColors.inkCard
-                                          : AppColors.wash,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      t,
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w500,
-                                            color: secondaryText,
-                                          ),
+                        ),
+                      )
+                    else if (article.hasImage)
+                      _CoverSliver(
+                        article: article,
+                        paperColor: paperColor,
+                      )
+                    else
+                      SliverToBoxAdapter(child: SizedBox(height: top + 60)),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                MonogramAvatar(
+                                  label: article.source.name,
+                                  size: 28,
+                                  seed: article.source.id,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    article.source.name,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                )
-                                .toList(),
-                          ),
-                        ],
-                        const SizedBox(height: 22),
-                        Divider(
-                          height: 0.5,
-                          color: isDark
-                              ? AppColors.dividerDark
-                              : AppColors.dividerLight,
+                                ),
+                                Text(
+                                  relativeTime(article.publishedAt),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: tertiaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              displayTitle,
+                              style: theme.textTheme.displayMedium?.copyWith(
+                                fontSize: 26,
+                                height: 1.24,
+                                letterSpacing: -0.65,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? const Color(0xFFF5F5F5)
+                                    : AppColors.textPrimaryLight,
+                              ),
+                            ),
+                            if (article.showSummaryAsLead) ...[
+                              const SizedBox(height: 16),
+                              Text(
+                                displaySummary,
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  color: secondaryText,
+                                  height: 1.65,
+                                  fontSize: 15.5,
+                                ),
+                              ),
+                            ],
+                            if (article.mediaType == ArticleMediaType.audio) ...[
+                              const SizedBox(height: 20),
+                              DetailMediaPlayer(
+                                article: article,
+                                onExternalOpen: () =>
+                                    _openMediaExternal(article),
+                              ),
+                            ],
+                            if (article.tags.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: article.tags
+                                    .map(
+                                      (t) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 9,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.inkCard
+                                              : AppColors.wash,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          t,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w500,
+                                                color: secondaryText,
+                                              ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
+                            const SizedBox(height: 24),
+                            Divider(
+                              height: 0.5,
+                              color: isDark
+                                  ? AppColors.dividerDark
+                                  : AppColors.dividerLight,
+                            ),
+                            const SizedBox(height: 24),
+                            ArticleBody(
+                              article: article,
+                              tocEntries: _tocEntries,
+                            ),
+                            if (article.link != null &&
+                                article.link!.trim().isNotEmpty) ...[
+                              const SizedBox(height: 32),
+                              _OpenOriginalButton(
+                                isDark: isDark,
+                                onTap: () => _openOriginal(article),
+                              ),
+                            ],
+                            SizedBox(height: 120 + bottom),
+                          ],
                         ),
-                        const SizedBox(height: 22),
-                        ArticleBody(article: article, tocEntries: _tocEntries),
-                        if (article.link != null &&
-                            article.link!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 28),
-                          _OpenOriginalButton(
-                            isDark: isDark,
-                            onTap: () => _openOriginal(article),
-                          ),
-                        ],
-                        SizedBox(height: 140 + bottom),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (hasToc) EdgeScrubber(entries: _tocEntries),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(12, top + 6, 12, 0),
-                child: Row(
-                  children: [
-                    LiquidGlassIconButton(
-                      icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () => _leaveDetail(context),
-                    ),
-                    const Spacer(),
-                    LiquidGlassIconButton(
-                      icon: Icons.open_in_browser_rounded,
-                      onTap: () => _openOriginal(article),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
+            if (hasToc)
+              EdgeScrubber(
+                entries: _tocEntries,
+                scrollController: _scrollController,
+                hushed: !isWideDesk && !_chromeVisible,
+              ),
+            // Soft top-edge paper fade when scrolled so prose melts gently under chrome.
             Positioned(
-              right: 12,
-              bottom: 32 + bottom,
-              child: Column(
-                children: [
-                  LiquidGlassCircleAction(
-                    icon: bookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
-                    label: bookmarked ? 'Saved' : 'Save',
-                    active: bookmarked,
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      ref
-                          .read(articleActionsProvider)
-                          .toggleBookmark(article.id);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  if (article.mediaType == ArticleMediaType.blog)
-                    LiquidGlassCircleAction(
-                      icon: Icons.mode_comment_outlined,
-                      label: commentActivity.isBusy ? '评论中' : '评论',
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        _openComments(article.id);
-                      },
-                    )
-                  else
-                    LiquidGlassCircleAction(
-                      icon: Icons.auto_awesome_rounded,
-                      label: '一起聊',
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        showMediaLlmChat(context, article);
-                      },
+              top: 0,
+              left: 0,
+              right: 0,
+              height: top + 58,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _scrolled ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.48, 1.0],
+                        colors: [
+                          paperColor,
+                          paperColor.withValues(alpha: 0.88),
+                          paperColor.withValues(alpha: 0.0),
+                        ],
+                      ),
                     ),
-                  const SizedBox(height: 12),
-                  LiquidGlassCircleAction(
-                    icon: Icons.more_horiz_rounded,
-                    label: 'More',
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      _showMoreSheet(context, article);
-                    },
                   ),
-                ],
+                ),
               ),
             ),
+            // Top bar — pure borderless icons on both Android and Windows;
+            // hushes smoothly on mobile when reading; hosts compact sheet
+            // actions on wide Windows desk so the bottom stays clear for Dock.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: !isWideDesk && !_chromeVisible,
+                child: AnimatedSlide(
+                  offset: (isWideDesk || _chromeVisible)
+                      ? Offset.zero
+                      : const Offset(0, -0.35),
+                  duration: const Duration(milliseconds: 420),
+                  curve: DeskTokens.paperEase,
+                  child: AnimatedOpacity(
+                    opacity: (isWideDesk || _chromeVisible) ? 1.0 : 0.0,
+                    duration: Duration(
+                      milliseconds: _chromeVisible ? 260 : 520,
+                    ),
+                    curve: Curves.easeOut,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(8, top + 6, 8, 0),
+                      child: Row(
+                        children: [
+                          _TopBarIconButton(
+                            icon: Icons.arrow_back_ios_new_rounded,
+                            iconSize: 19,
+                            tooltip: '返回',
+                            overCover: overCover,
+                            onTap: () => _leaveDetail(context),
+                          ),
+                          const Spacer(),
+                          if (isWideDesk) ...[
+                            _TopBarIconButton(
+                              icon: bookmarked
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              tooltip: bookmarked ? '已收藏' : '收藏',
+                              overCover: overCover,
+                              active: bookmarked,
+                              onTap: toggleBookmark,
+                            ),
+                            const SizedBox(width: 2),
+                            _TopBarIconButton(
+                              icon: article.mediaType == ArticleMediaType.blog
+                                  ? Icons.mode_comment_outlined
+                                  : Icons.auto_awesome_rounded,
+                              tooltip: article.mediaType == ArticleMediaType.blog
+                                  ? '网友评论'
+                                  : '一起聊',
+                              overCover: overCover,
+                              onTap: openTalk,
+                            ),
+                            const SizedBox(width: 2),
+                            _TopBarIconButton(
+                              icon: Icons.open_in_browser_rounded,
+                              tooltip: '浏览器打开原文',
+                              overCover: overCover,
+                              onTap: () => _openOriginal(article),
+                            ),
+                            const SizedBox(width: 2),
+                            _TopBarIconButton(
+                              icon: Icons.more_horiz_rounded,
+                              tooltip: '更多',
+                              overCover: overCover,
+                              onTap: () => _showMoreSheet(context, article),
+                            ),
+                          ] else
+                            _TopBarIconButton(
+                              icon: Icons.open_in_browser_rounded,
+                              tooltip: '浏览器打开原文',
+                              overCover: overCover,
+                              onTap: () => _openOriginal(article),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Mobile / narrow floating liquid-glass reading pill — centered at
+            // bottom so prose margins stay 100% unobstructed, with Hush auto-fade.
+            if (!isWideDesk)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: bottom > 0 ? bottom + 8 : 16,
+                child: IgnorePointer(
+                  ignoring: !_chromeVisible,
+                  child: AnimatedSlide(
+                    offset: _chromeVisible
+                        ? Offset.zero
+                        : const Offset(0, 1.35),
+                    duration: const Duration(milliseconds: 460),
+                    curve: DeskTokens.paperEase,
+                    child: AnimatedOpacity(
+                      opacity: _chromeVisible ? 1.0 : 0.0,
+                      duration: Duration(
+                        milliseconds: _chromeVisible ? 260 : 520,
+                      ),
+                      curve: Curves.easeOut,
+                      child: Center(
+                        child: _ReadingActionPill(
+                          bookmarked: bookmarked,
+                          isBlog: article.mediaType == ArticleMediaType.blog,
+                          commentBusy: commentActivity.isBusy,
+                          commentCount: commentCount,
+                          onBookmark: toggleBookmark,
+                          onTalk: openTalk,
+                          onMore: () {
+                            HapticFeedback.selectionClick();
+                            _showMoreSheet(context, article);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -548,13 +734,14 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
 }
 
 class _CoverSliver extends StatelessWidget {
-  const _CoverSliver({required this.article, required this.isDark});
+  const _CoverSliver({required this.article, required this.paperColor});
 
   final Article article;
-  final bool isDark;
+  final Color paperColor;
 
   @override
   Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
     return SliverToBoxAdapter(
       child: Stack(
         children: [
@@ -569,27 +756,292 @@ class _CoverSliver extends StatelessWidget {
               ),
             ),
           ),
+          // Gentle top scrim so bare white icons remain readable on bright covers.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: top + 64,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.30),
+                      Colors.black.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            height: 80,
+            height: 88,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.55, 1.0],
                   colors: [
-                    Colors.transparent,
-                    (isDark ? AppColors.ink : AppColors.canvas).withValues(
-                      alpha: 0.98,
-                    ),
+                    paperColor.withValues(alpha: 0.0),
+                    paperColor.withValues(alpha: 0.72),
+                    paperColor,
                   ],
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TopBarIconButton extends StatefulWidget {
+  const _TopBarIconButton({
+    required this.icon,
+    required this.onTap,
+    required this.tooltip,
+    this.overCover = false,
+    this.active = false,
+    this.iconSize = 20,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String tooltip;
+  final bool overCover;
+  final bool active;
+  final double iconSize;
+
+  @override
+  State<_TopBarIconButton> createState() => _TopBarIconButtonState();
+}
+
+class _TopBarIconButtonState extends State<_TopBarIconButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseInk = widget.overCover
+        ? Colors.white
+        : (isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight);
+    final restAlpha = widget.overCover
+        ? 0.92
+        : (widget.active ? 0.96 : 0.76);
+    final alpha = _pressed ? 0.42 : (_hovered ? 1.0 : restAlpha);
+
+    return Tooltip(
+      message: widget.tooltip,
+      waitDuration: const Duration(milliseconds: 650),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() {
+          _hovered = false;
+          _pressed = false;
+        }),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _pressed = true),
+          onTapUp: (_) => setState(() => _pressed = false),
+          onTapCancel: () => setState(() => _pressed = false),
+          onTap: widget.onTap,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: AnimatedScale(
+                scale: _pressed ? 0.88 : 1.0,
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                child: Icon(
+                  widget.icon,
+                  size: widget.iconSize,
+                  color: baseInk.withValues(alpha: alpha),
+                  shadows: widget.overCover
+                      ? [
+                          Shadow(
+                            color: Colors.black.withValues(alpha: 0.36),
+                            blurRadius: 8,
+                          ),
+                        ]
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadingActionPill extends StatelessWidget {
+  const _ReadingActionPill({
+    required this.bookmarked,
+    required this.isBlog,
+    required this.commentBusy,
+    required this.commentCount,
+    required this.onBookmark,
+    required this.onTalk,
+    required this.onMore,
+  });
+
+  final bool bookmarked;
+  final bool isBlog;
+  final bool commentBusy;
+  final int commentCount;
+  final VoidCallback onBookmark;
+  final VoidCallback onTalk;
+  final VoidCallback onMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
+    final muted = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondaryLight;
+    final divider = isDark ? AppColors.dividerDark : AppColors.dividerLight;
+
+    return LiquidGlass(
+      borderRadius: 28,
+      blur: 28,
+      opacity: isDark ? 0.14 : 0.74,
+      child: SizedBox(
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PillActionButton(
+                onTap: onBookmark,
+                tooltip: bookmarked ? '已收藏' : '收藏',
+                child: Icon(
+                  bookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  size: 19,
+                  color: bookmarked ? fg : muted,
+                ),
+              ),
+              Container(width: 0.5, height: 16, color: divider),
+              _PillActionButton(
+                onTap: onTalk,
+                tooltip: isBlog ? '网友评论' : '一起聊',
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (commentBusy)
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.6,
+                          color: fg,
+                        ),
+                      )
+                    else
+                      Icon(
+                        isBlog
+                            ? Icons.mode_comment_outlined
+                            : Icons.auto_awesome_rounded,
+                        size: 18,
+                        color: fg,
+                      ),
+                    if (isBlog && commentCount > 0 && !commentBusy) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        '$commentCount',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                          height: 1.0,
+                        ),
+                      ),
+                    ] else if (!isBlog) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        '聊',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                          height: 1.0,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Container(width: 0.5, height: 16, color: divider),
+              _PillActionButton(
+                onTap: onMore,
+                tooltip: '更多',
+                child: Icon(Icons.more_horiz_rounded, size: 19, color: muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PillActionButton extends StatefulWidget {
+  const _PillActionButton({
+    required this.onTap,
+    required this.tooltip,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 13),
+  });
+
+  final VoidCallback onTap;
+  final String tooltip;
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  State<_PillActionButton> createState() => _PillActionButtonState();
+}
+
+class _PillActionButtonState extends State<_PillActionButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: widget.tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.9 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: widget.padding,
+              child: Center(child: widget.child),
+            ),
+          ),
+        ),
       ),
     );
   }

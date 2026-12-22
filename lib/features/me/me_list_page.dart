@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
+import '../../desktop/desk_state.dart';
 import '../../providers/article_providers.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/me_providers.dart';
@@ -60,13 +60,7 @@ class MeListPage extends ConsumerWidget {
             child: Row(
               children: [
                 IconButton(
-                  onPressed: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/');
-                    }
-                  },
+                  onPressed: () => closeDeskSheetOrPop(context, ref),
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
                 Expanded(
@@ -125,8 +119,7 @@ class MeListPage extends ConsumerWidget {
                 child: _ArticleRow(
                   title: a.title,
                   subtitle: a.source.name,
-                  onTap: () =>
-                      context.push('/article/${Uri.encodeComponent(a.id)}'),
+                  onTap: () => openArticleRoute(context, ref, a.id),
                 ),
               );
             },
@@ -160,9 +153,7 @@ class MeListPage extends ConsumerWidget {
                 event: e,
                 onTap: e.articleId == null
                     ? null
-                    : () => context.push(
-                        '/article/${Uri.encodeComponent(e.articleId!)}',
-                      ),
+                    : () => openArticleRoute(context, ref, e.articleId!),
               ),
             );
           },

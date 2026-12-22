@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
+import '../../core/utils/html_entities.dart';
 import '../../core/utils/monogram.dart';
 import '../../data/models/models.dart';
+import '../../desktop/desk_state.dart';
 import '../../providers/article_providers.dart';
 import '../../providers/feed_providers.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/shell_providers.dart';
 import '../../widgets/app_network_image.dart';
+import '../../widgets/pressable.dart';
 import 'feed_card.dart';
 
 /// New feed — masonry stream without left-edge timeline scrubber.
@@ -104,7 +106,7 @@ class NewPage extends ConsumerWidget {
                   source: articles.first.source.name,
                   imageUrl: articles.first.imageUrl,
                   isRead: ref.watch(isReadProvider(articles.first.id)),
-                  onTap: () => context.push('/article/${articles.first.id}'),
+                  onTap: () => openArticleRoute(context, ref, articles.first.id),
                 ),
               ),
             )
@@ -150,9 +152,22 @@ class NewPage extends ConsumerWidget {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 100),
               sliver: SliverMasonryGrid.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
+                crossAxisCount:
+                    DeskScope.maybeOf(context) != null &&
+                        !DeskScope.maybeOf(context)!.narrow &&
+                        MediaQuery.sizeOf(context).width >= 960
+                    ? 3
+                    : 2,
+                mainAxisSpacing:
+                    DeskScope.maybeOf(context) != null &&
+                        !DeskScope.maybeOf(context)!.narrow
+                    ? 16
+                    : 10,
+                crossAxisSpacing:
+                    DeskScope.maybeOf(context) != null &&
+                        !DeskScope.maybeOf(context)!.narrow
+                    ? 16
+                    : 10,
                 childCount: articles.length,
                 itemBuilder: (context, index) {
                   final article = articles[index];
@@ -160,7 +175,7 @@ class NewPage extends ConsumerWidget {
                     article: article,
                     tintIndex: index,
                     isRead: ref.watch(isReadProvider(article.id)),
-                    onTap: () => context.push('/article/${article.id}'),
+                    onTap: () => openArticleRoute(context, ref, article.id),
                   );
                 },
               ),
@@ -608,8 +623,9 @@ class _SourceStrip extends ConsumerWidget {
         itemBuilder: (context, index) {
           final s = sources[index];
           final unread = unreadMap[s.id] ?? 0;
-          return GestureDetector(
-            onTap: () => context.push('/source/${s.id}'),
+          return Pressable(
+            scale: 0.95,
+            onTap: () => openSourceRoute(context, ref, s.id),
             child: SizedBox(
               width: 64,
               child: Column(
@@ -651,7 +667,14 @@ class _SourceStrip extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
+                      fontSize: 10.5,
+                      color: unread > 0
+                          ? (isDark
+                                ? AppColors.textPrimaryDark
+                                : AppColors.textPrimaryLight)
+                          : (isDark
+                                ? AppColors.textTertiaryDark
+                                : AppColors.textTertiaryLight),
                       fontWeight: unread > 0
                           ? FontWeight.w600
                           : FontWeight.w500,
@@ -723,88 +746,89 @@ class _FeaturedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final displayTitle = decodeHtmlEntities(title);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 220),
-          opacity: isRead ? 0.65 : 1,
-          child: Ink(
-            height: 168,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: isDark ? AppColors.inkCard : AppColors.black,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (imageUrl != null)
-                    Opacity(
-                      opacity: 0.55,
-                      child: AppNetworkImage(url: imageUrl!, fit: BoxFit.cover),
-                    ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.15),
-                          Colors.black.withValues(alpha: 0.72),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              source.toUpperCase(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.72),
-                                letterSpacing: 0.8,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 10,
-                              ),
-                            ),
-                            if (isRead) ...[
-                              const Spacer(),
-                              Icon(
-                                Icons.done_all_rounded,
-                                size: 14,
-                                color: Colors.white.withValues(alpha: 0.75),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const Spacer(),
-                        Text(
-                          title,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            height: 1.25,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    return Pressable(
+      scale: 0.985,
+      onTap: onTap,
+      child: Container(
+        height: 176,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: AppColors.black,
+          border: isDark
+              ? Border.all(color: AppColors.borderDark, width: 0.5)
+              : null,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (imageUrl != null)
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 420),
+                opacity: isRead ? 0.34 : 0.55,
+                child: AppNetworkImage(url: imageUrl!, fit: BoxFit.cover),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.15),
+                    Colors.black.withValues(alpha: 0.76),
+                  ],
+                ),
               ),
             ),
-          ),
+            // Keep Hero card pure black even when read; only step back the ink.
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 420),
+              opacity: isRead ? 0.62 : 1.0,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          source.toUpperCase(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.72),
+                            letterSpacing: 0.8,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 10,
+                          ),
+                        ),
+                        if (isRead) ...[
+                          const Spacer(),
+                          Icon(
+                            Icons.done_all_rounded,
+                            size: 14,
+                            color: Colors.white.withValues(alpha: 0.75),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const Spacer(),
+                    Text(
+                      displayTitle,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        height: 1.26,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

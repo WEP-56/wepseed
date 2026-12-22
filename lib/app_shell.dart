@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/ui/app_toast.dart';
+import 'desktop/desk_shell.dart';
+import 'desktop/desk_tokens.dart';
+import 'desktop/windows_window.dart';
 import 'features/explore/explore_page.dart';
 import 'features/me/me_page.dart';
 import 'features/media/media_player_widgets.dart';
@@ -21,6 +24,8 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   DateTime? _lastBackAt;
+  final Set<AppTab> _visitedTabs = {AppTab.news};
+  final Map<AppTab, bool> _scrolledTabs = {};
 
   Widget _pageFor(AppTab tab) => switch (tab) {
     AppTab.news => const NewPage(),
@@ -48,13 +53,20 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (WindowsWindow.isDesktopWindows) {
+      return const DeskShell();
+    }
     final tabIndex = ref.watch(tabIndexProvider);
     final showExplore = ref.watch(showExploreTabProvider);
     final tabs = visibleAppTabs(showExplore);
     final safeIndex = tabIndex.clamp(0, tabs.length - 1);
     final current = tabs[safeIndex];
+    _visitedTabs.add(current);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final canvas = Theme.of(context).scaffoldBackgroundColor;
+    final currentScrolled = _scrolledTabs[current] ?? false;
 
     return PopScope(
       canPop: false,
@@ -66,27 +78,46 @@ class _AppShellState extends ConsumerState<AppShell> {
           body: Stack(
             children: [
               Positioned.fill(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    final fade = CurvedAnimation(
-                      parent: animation,
-                      curve: Curves.easeOut,
-                    );
-                    final slide = Tween<Offset>(
-                      begin: const Offset(0, 0.018),
-                      end: Offset.zero,
-                    ).animate(fade);
-                    return FadeTransition(
-                      opacity: fade,
-                      child: SlideTransition(position: slide, child: child),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey<AppTab>(current),
-                    child: _pageFor(current),
+                child: Stack(
+                  children: [
+                    for (final tab in _visitedTabs)
+                      _AndroidTabSlot(
+                        key: ValueKey<AppTab>(tab),
+                        active: tab == current,
+                        onScrolledChanged: (scrolled) {
+                          if (_scrolledTabs[tab] != scrolled) {
+                            setState(() => _scrolledTabs[tab] = scrolled);
+                          }
+                        },
+                        child: _pageFor(tab),
+                      ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: top + 34,
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: currentScrolled ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOut,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 0.45, 1.0],
+                          colors: [
+                            canvas,
+                            canvas.withValues(alpha: 0.86),
+                            canvas.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -108,6 +139,48 @@ class _AppShellState extends ConsumerState<AppShell> {
                 child: const MiniMediaPlayer(),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AndroidTabSlot extends StatelessWidget {
+  const _AndroidTabSlot({
+    super.key,
+    required this.active,
+    required this.onScrolledChanged,
+    required this.child,
+  });
+
+  final bool active;
+  final ValueChanged<bool> onScrolledChanged;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !active,
+      child: AnimatedSlide(
+        offset: active ? Offset.zero : const Offset(0, 0.016),
+        duration: Duration(milliseconds: active ? 420 : 180),
+        curve: DeskTokens.paperEase,
+        child: AnimatedOpacity(
+          opacity: active ? 1.0 : 0.0,
+          duration: Duration(milliseconds: active ? 320 : 160),
+          curve: Curves.easeOut,
+          child: TickerMode(
+            enabled: active,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+                  onScrolledChanged(n.metrics.pixels > 12);
+                }
+                return false;
+              },
+              child: child,
+            ),
           ),
         ),
       ),

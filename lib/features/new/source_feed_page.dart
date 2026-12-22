@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../desktop/desk_state.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/utils/monogram.dart';
 import '../../providers/article_providers.dart';
@@ -124,7 +124,7 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
                   );
                   if (ok == true) {
                     await actions.removeFeed(source.id);
-                    if (mounted) context.pop();
+                    if (mounted) closeDeskSheetOrPop(context, ref);
                   }
                 },
               ),
@@ -166,13 +166,7 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
                   children: [
                     LiquidGlassIconButton(
                       icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/');
-                        }
-                      },
+                      onTap: () => closeDeskSheetOrPop(context, ref),
                     ),
                     const Spacer(),
                     LiquidGlassIconButton(
@@ -253,7 +247,7 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
                       article: article,
                       tintIndex: index,
                       isRead: ref.watch(isReadProvider(article.id)),
-                      onTap: () => context.push('/article/${article.id}'),
+                      onTap: () => openArticleRoute(context, ref, article.id),
                     );
                   },
                 ),

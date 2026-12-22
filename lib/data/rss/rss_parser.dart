@@ -2,6 +2,7 @@ import 'package:crypto/crypto.dart';
 import 'package:xml/xml.dart';
 import 'dart:convert';
 
+import '../../core/utils/html_entities.dart';
 import '../models/models.dart';
 import 'rss_models.dart';
 
@@ -434,7 +435,7 @@ class RssParser {
   }
 
   String _stripHtml(String html) {
-    var s = html
+    final s = html
         .replaceAll(
           RegExp(r'<script[^>]*>[\s\S]*?</script>', caseSensitive: false),
           ' ',
@@ -445,18 +446,12 @@ class RssParser {
         )
         .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
         .replaceAll(RegExp(r'</p>', caseSensitive: false), '\n')
-        .replaceAll(RegExp(r'<[^>]+>'), ' ')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
+        .replaceAll(RegExp(r'<[^>]+>'), ' ');
+    return decodeHtmlEntities(s)
         .replaceAll(RegExp(r'[ \t]+\n'), '\n')
         .replaceAll(RegExp(r'\n{3,}'), '\n\n')
         .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
         .trim();
-    return s;
   }
 
   String _clip(String s, int max) {

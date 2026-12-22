@@ -20,6 +20,16 @@ class MockWarmEventRepository implements WarmEventRepository {
 
   @override
   Future<void> add(MeEvent event) async {
+    if (event.type == MeEventType.specimen) {
+      if (event.id.startsWith('capsule:')) {
+        _events = [event, ..._events.where((e) => e.id != event.id)];
+        if (!_controller.isClosed) {
+          _controller.add(List.unmodifiable(_events));
+        }
+        return;
+      }
+      if (_events.any((e) => e.id == event.id)) return;
+    }
     _events = [event, ..._events];
     if (!_controller.isClosed) {
       _controller.add(List.unmodifiable(_events));

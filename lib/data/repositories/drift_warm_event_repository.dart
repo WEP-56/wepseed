@@ -19,7 +19,17 @@ class DriftWarmEventRepository implements WarmEventRepository {
 
   @override
   Future<void> add(MeEvent event) async {
-    if (_isWarm(event.type) && await _hasSameDayEvent(event)) return;
+    if (event.type == MeEventType.specimen &&
+        !event.id.startsWith('capsule:')) {
+      final existing =
+          await (_db.select(_db.warmEvents)
+                ..where((t) => t.id.equals(event.id))
+                ..limit(1))
+              .getSingleOrNull();
+      if (existing != null) return;
+    } else if (_isWarm(event.type) && await _hasSameDayEvent(event)) {
+      return;
+    }
     await _db
         .into(_db.warmEvents)
         .insertOnConflictUpdate(
@@ -153,6 +163,7 @@ class DriftWarmEventRepository implements WarmEventRepository {
     'binge' => MeEventType.binge,
     'streak' => MeEventType.streak,
     'nightOwl' => MeEventType.nightOwl,
+    'specimen' => MeEventType.specimen,
     _ => MeEventType.dwell,
   };
 

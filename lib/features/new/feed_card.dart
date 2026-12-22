@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/html_entities.dart';
 import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
 import '../../widgets/app_network_image.dart';
@@ -27,10 +28,11 @@ class FeedCard extends StatelessWidget {
         : _TextCard(article: article, tintIndex: tintIndex, isRead: isRead);
 
     return Pressable(
+      scale: 0.98,
       onTap: onTap,
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 220),
-        opacity: isRead ? 0.55 : 1,
+        duration: const Duration(milliseconds: 320),
+        opacity: isRead ? 0.62 : 1,
         child: child,
       ),
     );
@@ -96,7 +98,7 @@ class _ImageCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  article.title,
+                  decodeHtmlEntities(article.title),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -187,7 +189,7 @@ class _TextCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            article.title,
+            decodeHtmlEntities(article.title),
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.titleMedium?.copyWith(
@@ -199,7 +201,7 @@ class _TextCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            article.summary,
+            decodeHtmlEntities(article.summary),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(

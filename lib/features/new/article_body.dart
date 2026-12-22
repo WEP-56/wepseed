@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/html_entities.dart';
 import '../../core/utils/open_url.dart';
 import '../../data/models/models.dart';
 import 'article_toc.dart';
@@ -58,9 +59,9 @@ class ArticleBody extends StatelessWidget {
                 return const SizedBox.shrink();
               }
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: CachedNetworkImage(
                     imageUrl: src,
                     fit: BoxFit.contain,
@@ -121,10 +122,10 @@ class ArticleBody extends StatelessWidget {
                 return Padding(
                   key: key,
                   padding: EdgeInsets.only(
-                    top: level == 1 ? 10 : 8,
-                    bottom: level == 3 ? 6 : 8,
+                    top: level == 1 ? 26 : (level == 2 ? 22 : 16),
+                    bottom: level == 3 ? 8 : 10,
                   ),
-                  child: Text(title, style: style),
+                  child: Text(decodeHtmlEntities(title), style: style),
                 );
               },
             ),
@@ -137,30 +138,30 @@ class ArticleBody extends StatelessWidget {
             margin: Margins.zero,
             padding: HtmlPaddings.zero,
             fontSize: FontSize(16.5),
-            lineHeight: const LineHeight(1.72),
+            lineHeight: const LineHeight(1.88),
             letterSpacing: 0.05,
             color: textColor,
             fontFamily: theme.textTheme.bodyLarge?.fontFamily,
           ),
-          'p': Style(margin: Margins.only(bottom: 14), color: textColor),
+          'p': Style(margin: Margins.only(bottom: 18), color: textColor),
           'div': Style(color: textColor),
           'span': Style(color: textColor),
           'h1': Style(
             fontSize: FontSize(22),
             fontWeight: FontWeight.w700,
-            margin: Margins.only(top: 10, bottom: 10),
+            margin: Margins.only(top: 26, bottom: 12),
             color: textColor,
           ),
           'h2': Style(
             fontSize: FontSize(19),
             fontWeight: FontWeight.w700,
-            margin: Margins.only(top: 8, bottom: 8),
+            margin: Margins.only(top: 22, bottom: 10),
             color: textColor,
           ),
           'h3': Style(
             fontSize: FontSize(17),
             fontWeight: FontWeight.w600,
-            margin: Margins.only(top: 6, bottom: 6),
+            margin: Margins.only(top: 16, bottom: 8),
             color: textColor,
           ),
           'h4': Style(
@@ -174,12 +175,12 @@ class ArticleBody extends StatelessWidget {
             textDecorationColor: linkColor.withValues(alpha: 0.45),
           ),
           'blockquote': Style(
-            margin: Margins.symmetric(vertical: 10),
-            padding: HtmlPaddings.only(left: 12),
+            margin: Margins.symmetric(vertical: 18),
+            padding: HtmlPaddings.only(left: 14),
             border: Border(
               left: BorderSide(
                 color: isDark ? AppColors.borderDark : AppColors.borderLight,
-                width: 3,
+                width: 2,
               ),
             ),
             color: secondary,
@@ -260,9 +261,9 @@ class ArticleBody extends StatelessWidget {
     }
 
     return SelectableText(
-      plain,
+      decodeHtmlEntities(plain),
       style: theme.textTheme.bodyLarge?.copyWith(
-        height: 1.72,
+        height: 1.88,
         fontSize: 16.5,
         letterSpacing: 0.05,
         color: textColor,
