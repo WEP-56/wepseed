@@ -1,10 +1,9 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import '../rss/feed_identity.dart';
 import '../models/models.dart';
 import '../rss/opml.dart';
 import '../rss/rss_client.dart';
@@ -97,7 +96,7 @@ class DriftFeedRepository implements FeedRepository {
     }
     final parsed = _parser.parse(fetch.body!, sourceUrl: resolvedUrl);
     final now = DateTime.now();
-    final id = _feedIdForUrl(resolvedUrl);
+    final id = feedIdForUrl(resolvedUrl);
     final siteUrl = parsed.siteUrl ?? _origin(resolvedUrl);
     final latencyMs = sw.elapsedMilliseconds;
 
@@ -120,11 +119,7 @@ class DriftFeedRepository implements FeedRepository {
                 avgLatencyMs: Value(latencyMs),
               ),
             );
-        await _upsertItems(
-          feedId: id,
-          items: parsed.items,
-          fetchedAt: now,
-        );
+        await _upsertItems(feedId: id, items: parsed.items, fetchedAt: now);
       });
     });
   }
@@ -225,10 +220,7 @@ class DriftFeedRepository implements FeedRepository {
   }
 
   /// Fetch + parse off the write path; apply via [_serializedWrite].
-  Future<void> _refreshRow(
-    FeedRow row, {
-    required Duration timeout,
-  }) async {
+  Future<void> _refreshRow(FeedRow row, {required Duration timeout}) async {
     final sw = Stopwatch()..start();
     try {
       final fetch = await _client.fetch(
@@ -242,8 +234,9 @@ class DriftFeedRepository implements FeedRepository {
 
       if (fetch.notModified) {
         await _serializedWrite(() async {
-          await (_db.update(_db.feeds)..where((t) => t.id.equals(row.id)))
-              .write(
+          await (_db.update(
+            _db.feeds,
+          )..where((t) => t.id.equals(row.id))).write(
             FeedsCompanion(
               lastFetchedAt: Value(now),
               lastSuccessAt: Value(now),
@@ -260,8 +253,9 @@ class DriftFeedRepository implements FeedRepository {
       final parsed = _parser.parse(fetch.body!, sourceUrl: row.url);
       await _serializedWrite(() async {
         await _db.transaction(() async {
-          await (_db.update(_db.feeds)..where((t) => t.id.equals(row.id)))
-              .write(
+          await (_db.update(
+            _db.feeds,
+          )..where((t) => t.id.equals(row.id))).write(
             FeedsCompanion(
               title: Value(parsed.title),
               siteUrl: Value(parsed.siteUrl ?? row.siteUrl),
@@ -289,8 +283,9 @@ class DriftFeedRepository implements FeedRepository {
       final now = DateTime.now();
       try {
         await _serializedWrite(() async {
-          await (_db.update(_db.feeds)..where((t) => t.id.equals(row.id)))
-              .write(
+          await (_db.update(
+            _db.feeds,
+          )..where((t) => t.id.equals(row.id))).write(
             FeedsCompanion(
               lastErrorAt: Value(now),
               lastErrorMessage: Value(
@@ -318,12 +313,11 @@ class DriftFeedRepository implements FeedRepository {
   }) async {
     if (items.isEmpty) return;
 
+    items = {for (final item in items) item.guid: item}.values.toList();
     final guids = items.map((i) => i.guid).toList(growable: false);
-    final existingRows =
-        await (_db.select(_db.articles)..where(
-              (t) => t.feedId.equals(feedId) & t.guid.isIn(guids),
-            ))
-            .get();
+    final existingRows = await (_db.select(
+      _db.articles,
+    )..where((t) => t.feedId.equals(feedId) & t.guid.isIn(guids))).get();
     final byGuid = {for (final r in existingRows) r.guid: r};
 
     await _db.batch((batch) {
@@ -351,7 +345,7 @@ class DriftFeedRepository implements FeedRepository {
             where: (t) => t.id.equals(existing.id),
           );
         } else {
-          final id = _articleId(feedId, item.guid);
+          final id = articleIdForGuid(feedId, item.guid);
           batch.insert(
             _db.articles,
             ArticlesCompanion.insert(
@@ -446,12 +440,6 @@ class DriftFeedRepository implements FeedRepository {
     }
     return u.toString();
   }
-
-  static String _feedIdForUrl(String url) =>
-      'f_${sha1.convert(utf8.encode(url)).toString().substring(0, 16)}';
-
-  static String _articleId(String feedId, String guid) =>
-      'a_${sha1.convert(utf8.encode('$feedId|$guid')).toString().substring(0, 20)}';
 
   static String _domainOf(String url) {
     final u = Uri.tryParse(url);

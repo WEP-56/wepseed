@@ -5,18 +5,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/models/models.dart';
+import '../../desktop/desk_state.dart';
 import '../../providers/media_chat_providers.dart';
 import '../../widgets/liquid_glass.dart';
 
-Future<void> showMediaLlmChat(BuildContext context, Article article) {
+Future<void> showMediaLlmChat(
+  BuildContext context,
+  WidgetRef ref,
+  Article article,
+) {
   if (!article.isMedia) return Future.value();
+  final scope = DeskScope.maybeOf(context);
+  if (scope != null) {
+    ref
+        .read(deskProvider.notifier)
+        .openSheet(scope.depth, MediaChatSheetSpec(article));
+    return Future.value();
+  }
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: '关闭 AI 对话',
     barrierColor: Colors.black.withValues(alpha: 0.38),
     transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => _MediaLlmChat(article: article),
+    pageBuilder: (_, _, _) => MediaLlmChat(article: article),
     transitionBuilder: (_, animation, _, child) {
       final curved = CurvedAnimation(
         parent: animation,
@@ -36,16 +48,17 @@ Future<void> showMediaLlmChat(BuildContext context, Article article) {
   );
 }
 
-class _MediaLlmChat extends ConsumerStatefulWidget {
-  const _MediaLlmChat({required this.article});
+class MediaLlmChat extends ConsumerStatefulWidget {
+  const MediaLlmChat({super.key, required this.article, this.onCloseSheet});
+  final VoidCallback? onCloseSheet;
 
   final Article article;
 
   @override
-  ConsumerState<_MediaLlmChat> createState() => _MediaLlmChatState();
+  ConsumerState<MediaLlmChat> createState() => _MediaLlmChatState();
 }
 
-class _MediaLlmChatState extends ConsumerState<_MediaLlmChat> {
+class _MediaLlmChatState extends ConsumerState<MediaLlmChat> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
 
@@ -53,6 +66,7 @@ class _MediaLlmChatState extends ConsumerState<_MediaLlmChat> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       unawaited(ref.read(mediaChatControllerProvider).resume(widget.article));
     });
   }
@@ -100,6 +114,81 @@ class _MediaLlmChatState extends ConsumerState<_MediaLlmChat> {
       _scrollToEnd();
     });
 
+    final content = Column(
+      children: [
+        _Header(
+          article: widget.article,
+          onClose: widget.onCloseSheet ?? Navigator.of(context).pop,
+        ),
+        Divider(
+          height: 1,
+          color: isDark ? AppColors.dividerDark : AppColors.dividerLight,
+        ),
+        Expanded(
+          child: messagesAsync.isLoading && messages.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : ListView.separated(
+                  controller: _scroll,
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+                  itemCount: messages.isEmpty ? 1 : messages.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    if (messages.isEmpty) {
+                      return const _WelcomeBubble();
+                    }
+                    return _MessageBubble(entry: messages[index]);
+                  },
+                ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 8, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(busy),
+                  decoration: InputDecoration(
+                    hintText: busy ? '正在生成回复…' : '问问这期内容…',
+                    filled: true,
+                    fillColor: (isDark ? Colors.white : Colors.black)
+                        .withValues(alpha: 0.055),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 11,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 7),
+              IconButton.filled(
+                tooltip: '发送',
+                onPressed: busy ? null : () => _send(busy),
+                style: IconButton.styleFrom(
+                  backgroundColor: isDark ? Colors.white : Colors.black,
+                  foregroundColor: isDark ? Colors.black : Colors.white,
+                ),
+                icon: busy
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.arrow_upward_rounded),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (widget.onCloseSheet != null) return Scaffold(body: content);
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomCenter,
@@ -121,92 +210,7 @@ class _MediaLlmChatState extends ConsumerState<_MediaLlmChat> {
                 borderRadius: 24,
                 blur: 34,
                 opacity: isDark ? 0.12 : 0.78,
-                child: Column(
-                  children: [
-                    _Header(article: widget.article),
-                    Divider(
-                      height: 1,
-                      color: isDark
-                          ? AppColors.dividerDark
-                          : AppColors.dividerLight,
-                    ),
-                    Expanded(
-                      child: messagesAsync.isLoading && messages.isEmpty
-                          ? const Center(child: CircularProgressIndicator())
-                          : ListView.separated(
-                              controller: _scroll,
-                              padding: const EdgeInsets.fromLTRB(
-                                14,
-                                16,
-                                14,
-                                12,
-                              ),
-                              itemCount: messages.isEmpty ? 1 : messages.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                if (messages.isEmpty) {
-                                  return const _WelcomeBubble();
-                                }
-                                return _MessageBubble(entry: messages[index]);
-                              },
-                            ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 7, 8, 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _input,
-                              minLines: 1,
-                              maxLines: 4,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) => _send(busy),
-                              decoration: InputDecoration(
-                                hintText: busy ? '正在生成回复…' : '问问这期内容…',
-                                filled: true,
-                                fillColor:
-                                    (isDark ? Colors.white : Colors.black)
-                                        .withValues(alpha: 0.055),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide.none,
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 15,
-                                  vertical: 11,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          IconButton.filled(
-                            tooltip: '发送',
-                            onPressed: busy ? null : () => _send(busy),
-                            style: IconButton.styleFrom(
-                              backgroundColor: isDark
-                                  ? Colors.white
-                                  : Colors.black,
-                              foregroundColor: isDark
-                                  ? Colors.black
-                                  : Colors.white,
-                            ),
-                            icon: busy
-                                ? const SizedBox.square(
-                                    dimension: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.arrow_upward_rounded),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                child: content,
               ),
             ),
           ),
@@ -217,7 +221,8 @@ class _MediaLlmChatState extends ConsumerState<_MediaLlmChat> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.article});
+  const _Header({required this.article, required this.onClose});
+  final VoidCallback onClose;
 
   final Article article;
 
@@ -267,7 +272,7 @@ class _Header extends StatelessWidget {
           ),
           IconButton(
             tooltip: '关闭',
-            onPressed: Navigator.of(context).pop,
+            onPressed: onClose,
             icon: const Icon(Icons.close_rounded),
           ),
         ],

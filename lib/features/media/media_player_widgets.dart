@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -251,18 +252,19 @@ class _VideoSurface extends ConsumerWidget {
                             ref.read(mediaSessionProvider.notifier).toggle(),
                       ),
                       const SizedBox(width: 6),
-                      _VideoActionButton(
-                        tooltip: '小窗播放',
-                        icon: Icons.picture_in_picture_alt_rounded,
-                        onPressed: () async {
-                          final ok = await ref
-                              .read(mediaSessionProvider.notifier)
-                              .enterVideoPip();
-                          if (!ok && context.mounted) {
-                            showAppToast('此设备当前不支持小窗播放', context: context);
-                          }
-                        },
-                      ),
+                      if (Platform.isAndroid)
+                        _VideoActionButton(
+                          tooltip: '小窗播放',
+                          icon: Icons.picture_in_picture_alt_rounded,
+                          onPressed: () async {
+                            final ok = await ref
+                                .read(mediaSessionProvider.notifier)
+                                .enterVideoPip();
+                            if (!ok && context.mounted) {
+                              showAppToast('此设备当前不支持小窗播放', context: context);
+                            }
+                          },
+                        ),
                       const SizedBox(width: 6),
                       _VideoActionButton(
                         tooltip: '全屏',
@@ -372,6 +374,7 @@ class _FullscreenVideoPageState extends ConsumerState<_FullscreenVideoPage> {
   @override
   void initState() {
     super.initState();
+    if (!Platform.isAndroid) return;
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
@@ -386,8 +389,12 @@ class _FullscreenVideoPageState extends ConsumerState<_FullscreenVideoPage> {
 
   @override
   void dispose() {
-    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-    unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+    if (Platform.isAndroid) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+      unawaited(
+        SystemChrome.setPreferredOrientations(DeviceOrientation.values),
+      );
+    }
     super.dispose();
   }
 
@@ -395,7 +402,7 @@ class _FullscreenVideoPageState extends ConsumerState<_FullscreenVideoPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(mediaSessionProvider);
     final controller = ref.read(mediaSessionProvider.notifier).videoController;
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -472,11 +479,26 @@ class _FullscreenVideoPageState extends ConsumerState<_FullscreenVideoPage> {
         ),
       ),
     );
+    if (!Platform.isWindows) return page;
+    final player = ref.read(mediaSessionProvider.notifier);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.space): player.toggle,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            player.skip(const Duration(seconds: -10)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            player.skip(const Duration(seconds: 10)),
+      },
+      child: Focus(autofocus: true, child: page),
+    );
   }
 }
 
 class MiniMediaPlayer extends ConsumerWidget {
-  const MiniMediaPlayer({super.key});
+  const MiniMediaPlayer({super.key, this.onOpen});
+  final ValueChanged<String>? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -496,9 +518,11 @@ class MiniMediaPlayer extends ConsumerWidget {
           children: [
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => context.push(
-                '/article/${Uri.encodeComponent(article.id)}?autoplay=1',
-              ),
+              onTap: onOpen != null
+                  ? () => onOpen!(article.id)
+                  : () => context.push(
+                      '/article/${Uri.encodeComponent(article.id)}?autoplay=1',
+                    ),
               child: SizedBox(
                 height: 62,
                 child: Row(

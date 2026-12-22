@@ -218,7 +218,7 @@ class RadarParam {
     final def = json['default'];
     return RadarParam(
       description: json['description'] as String? ?? '',
-      defaultValue: def == null ? null : def.toString(),
+      defaultValue: def?.toString(),
       required: json['required'] == true,
       options: options,
     );

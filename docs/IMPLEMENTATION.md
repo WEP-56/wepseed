@@ -1,8 +1,8 @@
 # WEPSEED 功能实现文档
 
-> 版本：**0.0.10**（tag `v0.0.10` · 开源 MIT · GitHub [WEP-56/wepseed](https://github.com/WEP-56/wepseed)）  
-> 平台：Flutter · Android 首发 · 本地优先（local-only）  
-> 状态：**0.0.10 RSS 刷新引擎**（有界并发 + 批量写库 + 健康度骨架；单测通过）· **0.0.9 浏览器真机 OK**  
+> 版本：**0.1.0**（tag `v0.1.0` · 开源 MIT · GitHub [WEP-56/wepseed](https://github.com/WEP-56/wepseed)）
+> 平台：Flutter · Windows / Android · 本地优先，可选 WebDAV 同步
+> 状态：**0.1.0** · Windows 叠页与音视频、RSS 兼容、WebDAV、模型协议适配
 > 开关：`kUseMockFeed` / `kUseMockComments`（`lib/core/config/app_flags.dart`）
 
 本文档只写**要做什么、做成什么样、怎么落地**。  
@@ -35,11 +35,11 @@
 | 回看 | ME 时间轴 | **Drift**；三 stat → 列表 CRUD（收藏/对话/痕迹，0.0.4 真机通过） |
 | 设 | 形象、主题、字号、多提供商/网友、Browser、DATA、关于 | **大部分真持久化**；Browser 收藏/历史/下载/无痕；关于 = 真版本 + GitHub 更新/协议 |
 | 推 | WorkManager + 本地通知 | **已接 + 加固**：冷启动重排程、后台 isolate 插件注册、通知 channel、杀进程仍周期刷源+通知（OEM 另见 E-ROM） |
-| 发 | tag 驱动 Release | **已接** per-ABI APK + GitHub Actions（`v*`） |
+| 发 | tag 驱动 Release | Windows Setup + per-ABI APK + GitHub Actions（`v*`） |
 
 ---
 
-## 1. 当前代码现状（2026-07-20 对照 · **0.0.10**）
+## 1. 历史实现基线（2026-07-20 对照 · **0.0.10**）
 
 ### 1.1 目录
 
@@ -974,9 +974,9 @@ Scrubber:      左侧中部细横杠；选中变长变深；右滑取消
 
 | 模块 | 路径 / 要点 |
 |------|-------------|
-| 仓库 | https://github.com/WEP-56/wepseed · MIT · tag **`v0.0.10`** |
+| 仓库 | https://github.com/WEP-56/wepseed · MIT · tag **`v0.1.0`** |
 | Flag | `kUseMockFeed=false`；`kUseMockComments=false` |
-| 版本 | `pubspec` `0.0.10+10` |
+| 版本 | `pubspec` `0.1.0+14` |
 | Drift | **schemaVersion = 9**；+ feed health 列；+ `browserIncognito`；媒体/评论任务同前 |
 | 浏览器 | `lib/features/browser/` · `openUrl` 默认 inApp · Set Browser 区 · **0.0.9 真机通过** |
 | Gradle | 官方 `google` / `mavenCentral` / `storage.googleapis.com`；**无默认 Aliyun**（本地可选 `android/init.gradle`） |
@@ -1037,8 +1037,8 @@ flutter pub get
 flutter analyze
 flutter test
 flutter run -d <device>
-# Release：https://github.com/WEP-56/wepseed/releases/tag/v0.0.10
-# 首选 wepseed-0.0.10-arm64-v8a.apk
+# Release：https://github.com/WEP-56/wepseed/releases/tag/v0.1.0
+# 首选 wepseed-0.1.0-arm64-v8a.apk
 ```
 
 ### 15.6 应用内浏览器（Phase F · **0.0.9 · 真机通过**）

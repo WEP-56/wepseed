@@ -128,7 +128,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
             .ensureGenerated(widget.articleId, when: CommentTrigger.onBrowse);
         if (widget.openComments) _openComments(widget.articleId);
       } else if (widget.openComments) {
-        showMediaLlmChat(context, article);
+        showMediaLlmChat(context, ref, article);
       }
     });
   }
@@ -327,7 +327,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       if (article.mediaType == ArticleMediaType.blog) {
         _openComments(article.id);
       } else {
-        showMediaLlmChat(context, article);
+        showMediaLlmChat(context, ref, article);
       }
     }
 

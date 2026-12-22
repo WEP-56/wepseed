@@ -10,7 +10,7 @@ import 'radar_models.dart';
 class RadarPrefs {
   RadarPrefs({Directory? directory}) : _directory = directory;
 
-  Directory? _directory;
+  final Directory? _directory;
   File? _file;
 
   Future<File> _prefsFile() async {

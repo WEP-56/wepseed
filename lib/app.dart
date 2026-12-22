@@ -11,6 +11,8 @@ import 'core/background/background_refresh_service.dart';
 import 'core/background/notification_service.dart';
 import 'core/ui/app_toast.dart';
 import 'data/models/models.dart';
+import 'providers/feed_providers.dart';
+import 'data/rss/rss_refresh_config.dart';
 import 'providers/comment_providers.dart';
 import 'providers/settings_provider.dart';
 import 'features/media/media_player_widgets.dart';
@@ -34,6 +36,42 @@ class WepseedApp extends ConsumerStatefulWidget {
 }
 
 class _WepseedAppState extends ConsumerState<WepseedApp> {
+  Timer? _refreshTimer;
+  int? _interval;
+  bool _refreshing = false;
+
+  void _scheduleDesktop(int minutes) {
+    if (!Platform.isWindows || minutes == _interval) return;
+    final initial = _interval == null;
+    _interval = minutes;
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(
+      Duration(minutes: minutes.clamp(1, 1440)),
+      (_) => _refreshDesktop(),
+    );
+    if (initial) scheduleMicrotask(_refreshDesktop);
+  }
+
+  Future<void> _refreshDesktop() async {
+    if (!mounted || _refreshing) return;
+    _refreshing = true;
+    try {
+      await ref
+          .read(feedActionsProvider)
+          .refreshAll(mode: RssRefreshMode.background);
+    } catch (error) {
+      debugPrint('Desktop refresh failed: ${error.runtimeType}');
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
   var _commentJobsRecovered = false;
 
   void _maybeRecoverCommentJobs() {
@@ -57,6 +95,7 @@ class _WepseedAppState extends ConsumerState<WepseedApp> {
       }
     });
     if (settingsAsync.hasValue) {
+      _scheduleDesktop(settings.refreshMinutes);
       _maybeRecoverCommentJobs();
     }
 

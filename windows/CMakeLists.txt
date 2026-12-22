@@ -55,7 +55,21 @@ add_subdirectory("runner")
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# Older JNI plugin builds cached Android headers even when using MSVC.
+# Let FindJNI rediscover the Windows JDK (optional on desktop).
+if(MSVC AND JAVA_INCLUDE_PATH MATCHES "jni/.*/third_party")
+  unset(JAVA_INCLUDE_PATH CACHE)
+  unset(JAVA_INCLUDE_PATH2 CACHE)
+endif()
 include(flutter/generated_plugins.cmake)
+
+if(MSVC AND TARGET jni AND EXISTS "${JAVA_INCLUDE_PATH}/win32/jni_md.h")
+  target_include_directories(jni PRIVATE "${JAVA_INCLUDE_PATH}/win32")
+endif()
+
+if(MSVC AND TARGET just_audio_windows_plugin)
+  target_compile_options(just_audio_windows_plugin PRIVATE /utf-8)
+endif()
 
 
 # === Installation ===

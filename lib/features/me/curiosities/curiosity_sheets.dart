@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,6 +143,29 @@ class _SpecimenCabinetSheet extends ConsumerStatefulWidget {
 }
 
 class _SpecimenCabinetSheetState extends ConsumerState<_SpecimenCabinetSheet> {
+  final _categories = ScrollController();
+
+  @override
+  void dispose() {
+    _categories.dispose();
+    super.dispose();
+  }
+
+  void _onCategoryWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        event.scrollDelta.dx != 0 ||
+        event.scrollDelta.dy == 0 ||
+        !_categories.hasClients) {
+      return;
+    }
+    // Native horizontal scrolling (including Shift+wheel) gets first refusal.
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (_categories.hasClients) {
+        _categories.position.pointerScroll(event.scrollDelta.dy);
+      }
+    });
+  }
+
   SpecimenCategory? _selected;
   final Set<SpecimenCategory> _visitedCategories = <SpecimenCategory>{};
   int _lockedPeekTaps = 0;
@@ -203,6 +227,8 @@ class _SpecimenCabinetSheetState extends ConsumerState<_SpecimenCabinetSheet> {
     final palette = SeasonPalette.of(widget.almanac.season, isDark);
     final unlocked = ref.watch(unlockedSpecimensProvider);
     final items = specimensInCategory(_selected);
+    final windows = theme.platform == TargetPlatform.windows;
+    final scroll = ScrollConfiguration.of(context);
     final unlockedTotal = unlocked.length;
     final total = kAllSpecimens.length;
     final ratio = total == 0 ? 0.0 : (unlockedTotal / total).clamp(0.0, 1.0);
@@ -268,29 +294,44 @@ class _SpecimenCabinetSheetState extends ConsumerState<_SpecimenCabinetSheet> {
           const SizedBox(height: 12),
           SizedBox(
             height: 32,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              children: [
-                _CategoryPill(
-                  label: '全部',
-                  count: '$unlockedTotal/$total',
-                  selected: _selected == null,
-                  accent: palette.accent,
-                  onTap: () => _selectCategory(null),
+            child: Listener(
+              onPointerSignal: windows ? _onCategoryWheel : null,
+              child: ScrollConfiguration(
+                behavior: windows
+                    ? scroll.copyWith(
+                        dragDevices: {
+                          ...scroll.dragDevices,
+                          PointerDeviceKind.mouse,
+                        },
+                        scrollbars: false,
+                      )
+                    : scroll,
+                child: ListView(
+                  controller: _categories,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  children: [
+                    _CategoryPill(
+                      label: '全部',
+                      count: '$unlockedTotal/$total',
+                      selected: _selected == null,
+                      accent: palette.accent,
+                      onTap: () => _selectCategory(null),
+                    ),
+                    for (final cat in SpecimenCategory.values) ...[
+                      const SizedBox(width: 6),
+                      _CategoryPill(
+                        label: cat.label,
+                        count:
+                            '${specimensInCategory(cat).where((s) => unlocked.containsKey(s.id)).length}/${specimensInCategory(cat).length}',
+                        selected: _selected == cat,
+                        accent: palette.accent,
+                        onTap: () => _selectCategory(cat),
+                      ),
+                    ],
+                  ],
                 ),
-                for (final cat in SpecimenCategory.values) ...[
-                  const SizedBox(width: 6),
-                  _CategoryPill(
-                    label: cat.label,
-                    count:
-                        '${specimensInCategory(cat).where((s) => unlocked.containsKey(s.id)).length}/${specimensInCategory(cat).length}',
-                    selected: _selected == cat,
-                    accent: palette.accent,
-                    onTap: () => _selectCategory(cat),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -331,7 +372,9 @@ class _SpecimenCabinetSheetState extends ConsumerState<_SpecimenCabinetSheet> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isUnlocked
-                              ? tileAccent.withValues(alpha: isDark ? 0.32 : 0.24)
+                              ? tileAccent.withValues(
+                                  alpha: isDark ? 0.32 : 0.24,
+                                )
                               : (isDark
                                     ? AppColors.borderDark
                                     : AppColors.borderLight),
@@ -353,7 +396,9 @@ class _SpecimenCabinetSheetState extends ConsumerState<_SpecimenCabinetSheet> {
                                           : AppColors.textPrimaryLight)
                                     : (isDark
                                           ? Colors.white.withValues(alpha: 0.16)
-                                          : Colors.black.withValues(alpha: 0.14)),
+                                          : Colors.black.withValues(
+                                              alpha: 0.14,
+                                            )),
                                 accentColor: tileAccent,
                                 unlocked: isUnlocked,
                               ),
@@ -715,9 +760,7 @@ class _SolarWheelSheetState extends ConsumerState<_SolarWheelSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          isCurrent
-                              ? '当下节气'
-                              : (isCollected ? '已拾印' : '未至'),
+                          isCurrent ? '当下节气' : (isCollected ? '已拾印' : '未至'),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: isDark
                                 ? AppColors.textTertiaryDark
@@ -1042,7 +1085,10 @@ class _SeasonalCapsuleSheetState extends ConsumerState<_SeasonalCapsuleSheet> {
       if (mounted) {
         HapticFeedback.mediumImpact();
         Navigator.pop(context);
-        showAppToast('已用火漆封好这张「${widget.almanac.season.label}笺」', context: context);
+        showAppToast(
+          '已用火漆封好这张「${widget.almanac.season.label}笺」',
+          context: context,
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);

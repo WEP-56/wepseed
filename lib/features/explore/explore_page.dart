@@ -913,6 +913,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
             TextButton(
               onPressed: () async {
                 await ref.read(radarDraftProvider.notifier).clear();
+                if (!mounted) return;
                 for (final c in _paramControllers.values) {
                   c.dispose();
                 }

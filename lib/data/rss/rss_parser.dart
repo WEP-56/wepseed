@@ -11,6 +11,8 @@ import 'rss_models.dart';
 /// Guid fallback when feed omits guid: use link, else sha1(title|published).
 class RssParser {
   ParsedFeed parse(String xmlBody, {String? sourceUrl}) {
+    xmlBody = xmlBody.trim();
+    if (xmlBody.startsWith('{')) return _jsonFeed(xmlBody, sourceUrl);
     late XmlDocument doc;
     try {
       doc = XmlDocument.parse(xmlBody);
@@ -19,12 +21,18 @@ class RssParser {
     }
 
     final root = doc.rootElement;
+    final base = Uri.tryParse(sourceUrl ?? '');
+    if (base != null && base.hasAuthority) _resolveLinks(root, base);
     final name = root.name.local.toLowerCase();
 
-    if (name == 'rss') {
+    if (name == 'rss' || name == 'rdf') {
       final channel = root.findElements('channel').firstOrNull;
       if (channel == null) throw RssException('RSS 缺少 channel');
-      return _parseRss(channel, sourceUrl: sourceUrl);
+      return _parseRss(
+        channel,
+        sourceUrl: sourceUrl,
+        container: name == 'rdf' ? root : null,
+      );
     }
     if (name == 'feed') {
       return _parseAtom(root, sourceUrl: sourceUrl);
@@ -41,13 +49,41 @@ class RssParser {
     throw RssException('无法识别的订阅格式（需要 RSS 或 Atom）');
   }
 
-  ParsedFeed _parseRss(XmlElement channel, {String? sourceUrl}) {
+  void _resolveLinks(XmlElement node, Uri parent) {
+    final rawBase = node.getAttribute('xml:base');
+    final relative = rawBase == null ? null : Uri.tryParse(rawBase);
+    final base = relative == null ? parent : parent.resolveUri(relative);
+    String resolve(String value) {
+      final ref = Uri.tryParse(value.trim());
+      if (ref == null || ref.hasScheme || value.trim().isEmpty) return value;
+      return base.resolveUri(ref).toString();
+    }
+
+    if (node.name.local == 'link' &&
+        node.childElements.isEmpty &&
+        node.innerText.trim().isNotEmpty) {
+      node.innerText = resolve(node.innerText);
+    }
+    for (final key in ['href', 'url']) {
+      final value = node.getAttribute(key);
+      if (value != null) node.setAttribute(key, resolve(value));
+    }
+    for (final child in node.childElements) {
+      _resolveLinks(child, base);
+    }
+  }
+
+  ParsedFeed _parseRss(
+    XmlElement channel, {
+    String? sourceUrl,
+    XmlElement? container,
+  }) {
     final title = _text(channel, 'title')?.trim();
     final link = _text(channel, 'link')?.trim();
     final siteUrl = _nonEmpty(link) ?? _siteFromUrl(sourceUrl);
 
     final items = <ParsedItem>[];
-    for (final item in channel.findElements('item')) {
+    for (final item in (container ?? channel).findElements('item')) {
       final parsed = _parseRssItem(item);
       if (parsed != null) items.add(parsed);
     }
@@ -62,7 +98,8 @@ class RssParser {
   ParsedItem? _parseRssItem(XmlElement item) {
     final title = _text(item, 'title')?.trim() ?? '';
     final link = _text(item, 'link')?.trim();
-    final guidRaw = _text(item, 'guid')?.trim();
+    final guidRaw =
+        _text(item, 'guid')?.trim() ?? item.getAttribute('rdf:about');
     final author =
         _text(item, 'author')?.trim() ??
         _text(item, 'dc:creator')?.trim() ??
@@ -78,12 +115,12 @@ class RssParser {
     final contentText = _stripHtml(contentHtml ?? '');
     final summary = _clip(_stripHtml(description ?? contentHtml ?? ''), 280);
 
-    final publishedAt = _parseDate(pubRaw) ?? DateTime.now();
+    final publishedAt = _parseDate(pubRaw);
     final guid = _resolveGuid(
       guid: guidRaw,
       link: link,
       title: title,
-      publishedAt: publishedAt,
+      publishedAt: publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
     );
     if (title.isEmpty && (link == null || link.isEmpty)) return null;
 
@@ -108,7 +145,7 @@ class RssParser {
       enclosureMime: media?.mime,
       enclosureLength: media?.length,
       durationSeconds: _extractDuration(item, media: media),
-      publishedAt: publishedAt,
+      publishedAt: publishedAt ?? DateTime.now(),
     );
   }
 
@@ -149,12 +186,12 @@ class RssParser {
 
     final contentText = _stripHtml(contentHtml ?? '');
     final summary = _clip(_stripHtml(summaryRaw ?? contentHtml ?? ''), 280);
-    final publishedAt = _parseDate(published) ?? DateTime.now();
+    final publishedAt = _parseDate(published);
     final guid = _resolveGuid(
       guid: id,
       link: link,
       title: title,
-      publishedAt: publishedAt,
+      publishedAt: publishedAt ?? DateTime.fromMillisecondsSinceEpoch(0),
     );
     if (title.isEmpty && (link == null || link.isEmpty)) return null;
 
@@ -179,11 +216,89 @@ class RssParser {
       enclosureMime: media?.mime,
       enclosureLength: media?.length,
       durationSeconds: _extractDuration(entry, media: media),
-      publishedAt: publishedAt,
+      publishedAt: publishedAt ?? DateTime.now(),
     );
   }
 
   // --- helpers ---
+
+  ParsedFeed _jsonFeed(String body, String? source) {
+    try {
+      final data = jsonDecode(body);
+      if (data is! Map ||
+          data['items'] is! List ||
+          !(data['version'] ?? '').toString().startsWith(
+            'https://jsonfeed.org/version/',
+          )) {
+        throw const FormatException();
+      }
+      String? url(dynamic value) {
+        if (value is! String || value.trim().isEmpty) return null;
+        final uri = Uri.tryParse(value);
+        if (uri == null) return null;
+        final result = Uri.tryParse(source ?? '')?.resolveUri(uri);
+        return result != null && {'http', 'https'}.contains(result.scheme)
+            ? result.toString()
+            : null;
+      }
+
+      final items = <ParsedItem>[];
+      for (final row in (data['items'] as List).whereType<Map>()) {
+        final link = url(row['url'] ?? row['external_url']);
+        final id = _nonEmpty(row['id']?.toString()) ?? link;
+        if (id == null) continue;
+        final html = row['content_html']?.toString();
+        final text = row['content_text']?.toString() ?? _stripHtml(html ?? '');
+        final summary = row['summary']?.toString() ?? text;
+        _MediaCandidate? media;
+        int? duration;
+        if (row['attachments'] is List) {
+          for (final a in (row['attachments'] as List).whereType<Map>()) {
+            media = _mediaCandidate(
+              url(a['url']),
+              mime: a['mime_type']?.toString(),
+              length: a['size_in_bytes']?.toString(),
+            );
+            if (media != null) {
+              duration = int.tryParse('${a['duration_in_seconds']}');
+              break;
+            }
+          }
+        }
+        items.add(
+          ParsedItem(
+            guid: id,
+            title:
+                _nonEmpty(row['title']?.toString()) ??
+                _nonEmpty(_clip(summary, 60)) ??
+                '无标题',
+            link: link,
+            contentHtml: html,
+            contentText: text,
+            summary: _clip(summary, 280),
+            imageUrl: url(row['image'] ?? row['banner_image']),
+            mediaType: media?.type ?? ArticleMediaType.blog,
+            enclosureUrl: media?.url,
+            enclosureMime: media?.mime,
+            enclosureLength: media?.length,
+            durationSeconds: duration,
+            publishedAt:
+                DateTime.tryParse(
+                  '${row['date_published'] ?? row['date_modified']}',
+                ) ??
+                DateTime.now(),
+          ),
+        );
+      }
+      return ParsedFeed(
+        title: data['title']?.toString() ?? '未命名源',
+        siteUrl: url(data['home_page_url']) ?? _siteFromUrl(source),
+        items: items,
+      );
+    } on FormatException {
+      throw RssException('无法识别的 JSON Feed');
+    }
+  }
 
   String _resolveGuid({
     String? guid,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/models/models.dart';
 import '../features/me/me_list_page.dart';
 import '../features/new/comment_sheet.dart';
 import '../providers/comment_providers.dart';
@@ -51,6 +52,17 @@ class CommentsSheetSpec extends DeskSheetSpec {
 
   @override
   String get identity => 'comments:$articleId';
+}
+
+class MediaChatSheetSpec extends DeskSheetSpec {
+  const MediaChatSheetSpec(this.article);
+  final Article article;
+
+  @override
+  DeskSheetKind get kind => DeskSheetKind.comments;
+
+  @override
+  String get identity => 'media-chat:${article.id}';
 }
 
 class MeListSheetSpec extends DeskSheetSpec {

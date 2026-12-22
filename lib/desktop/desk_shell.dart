@@ -11,6 +11,7 @@ import '../features/explore/explore_page.dart';
 import '../features/me/me_list_page.dart';
 import '../features/me/me_page.dart';
 import '../features/media/media_player_widgets.dart';
+import '../features/media/media_llm_chat.dart';
 import '../features/new/article_detail_page.dart';
 import '../features/new/comment_sheet.dart';
 import '../features/new/new_page.dart';
@@ -127,7 +128,9 @@ class _DeskShellState extends ConsumerState<DeskShell> {
         ? 0
         : (openIndices.isEmpty
               ? focus
-              : (dir > 0 ? openIndices.reduce(math.max) : openIndices.reduce(math.min)));
+              : (dir > 0
+                    ? openIndices.reduce(math.max)
+                    : openIndices.reduce(math.min)));
     ref.read(deskProvider.notifier).focusLayer(from + dir);
   }
 
@@ -242,6 +245,14 @@ class _DeskShellState extends ConsumerState<DeskShell> {
           desk.focus,
           W,
         );
+        // Keep floating controls out of an open discussion's composer.
+        final discussionLeft = [
+          for (var i = 0; i < desk.panes.length; i++)
+            if (desk.panes[i].spec.kind == DeskSheetKind.comments &&
+                plan.sheets[i].mode == DeskSheetMode.open)
+              plan.sheets[i].x,
+        ].firstOrNull;
+        final hideDock = discussionLeft != null && discussionLeft < W / 2 + 140;
         for (var i = 0; i < desk.panes.length; i++) {
           _cachedPlaces[desk.panes[i].key] = plan.sheets[i];
         }
@@ -324,8 +335,9 @@ class _DeskShellState extends ConsumerState<DeskShell> {
                           onTapSpine: () =>
                               ref.read(deskProvider.notifier).focusLayer(0),
                           onTapBody: desk.focus > 0
-                              ? () =>
-                                    ref.read(deskProvider.notifier).focusLayer(0)
+                              ? () => ref
+                                    .read(deskProvider.notifier)
+                                    .focusLayer(0)
                               : null,
                           body: DeskScope(
                             depth: 0,
@@ -375,12 +387,29 @@ class _DeskShellState extends ConsumerState<DeskShell> {
                             ),
 
                         // 4. Mini media player floating gently above the dock.
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: narrow ? 66 : 82,
-                          child: const MiniMediaPlayer(),
-                        ),
+                        if (discussionLeft == null || discussionLeft >= 484)
+                          Positioned(
+                            left: 0,
+                            right: discussionLeft == null
+                                ? 0
+                                : math.max(0.0, W - discussionLeft + 12),
+                            bottom: narrow ? 66 : 82,
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 460,
+                                ),
+                                child: MiniMediaPlayer(
+                                  onOpen: (id) => ref
+                                      .read(deskProvider.notifier)
+                                      .openSheet(
+                                        desk.focus,
+                                        ArticleSheetSpec(id),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
 
                         // 5. Floating liquid-glass bottom dock.
                         Positioned(
@@ -391,7 +420,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
                             index: safeIndex,
                             showExplore: showExplore,
                             narrow: narrow,
-                            hidden: narrow && desk.focus > 0,
+                            hidden: hideDock || (narrow && desk.focus > 0),
                             hush: _hush,
                             onChanged: (i) {
                               ref.read(tabIndexProvider.notifier).setTab(i);
@@ -513,11 +542,7 @@ class _DeskBackdrop extends StatelessWidget {
 }
 
 class _BaseTabSlot extends StatelessWidget {
-  const _BaseTabSlot({
-    super.key,
-    required this.active,
-    required this.child,
-  });
+  const _BaseTabSlot({super.key, required this.active, required this.child});
 
   final bool active;
   final Widget child;
@@ -534,10 +559,7 @@ class _BaseTabSlot extends StatelessWidget {
           opacity: active ? 1.0 : 0.0,
           duration: Duration(milliseconds: active ? 360 : 160),
           curve: Curves.easeOut,
-          child: TickerMode(
-            enabled: active,
-            child: child,
-          ),
+          child: TickerMode(enabled: active, child: child),
         ),
       ),
     );
@@ -624,6 +646,8 @@ class _StackedSheetState extends ConsumerState<_StackedSheet> {
         return (name, name, sourceId);
       case CommentsSheetSpec():
         return ('网友', null, null);
+      case MediaChatSheetSpec():
+        return ('一起聊', null, null);
       case MeListSheetSpec(:final listKind):
         return (listKind.title, null, null);
     }
@@ -646,6 +670,12 @@ class _StackedSheetState extends ConsumerState<_StackedSheet> {
         key: ValueKey('comments-$articleId'),
         articleId: articleId,
         asDeskSheet: true,
+      ),
+      MediaChatSheetSpec(:final article) => MediaLlmChat(
+        key: ValueKey(spec.identity),
+        article: article,
+        onCloseSheet: () =>
+            ref.read(deskProvider.notifier).closeAt(widget.depth),
       ),
       MeListSheetSpec(:final listKind) => MeListPage(
         key: ValueKey('melist-${listKind.name}'),
@@ -753,7 +783,10 @@ class _PaperSheetFrameState extends State<_PaperSheetFrame> {
   @override
   Widget build(BuildContext context) {
     final tokens = DeskTokens.of(context);
-    final surface = tokens.sheetSurface(isBase: widget.isBase, sink: widget.sink);
+    final surface = tokens.sheetSurface(
+      isBase: widget.isBase,
+      sink: widget.sink,
+    );
     final peekX = (widget.spined && _spineHovered) ? -6.0 : 0.0;
     final radius = widget.narrow
         ? BorderRadius.zero

@@ -87,16 +87,10 @@ class _MePageState extends ConsumerState<MePage> {
       _knockCount = 0;
     });
     if (_knockCount == 5) {
-      _unlockWithWhisper(
-        'secret_knock',
-        fallbackWhisper: '扉页又轻轻应了你一声',
-      );
+      _unlockWithWhisper('secret_knock', fallbackWhisper: '扉页又轻轻应了你一声');
     } else if (_knockCount == 12) {
       _knockCount = 0;
-      _unlockWithWhisper(
-        'secret_echo',
-        fallbackWhisper: '纸背深处传来温和的回响',
-      );
+      _unlockWithWhisper('secret_echo', fallbackWhisper: '纸背深处传来温和的回响');
     }
   }
 
@@ -122,10 +116,7 @@ class _MePageState extends ConsumerState<MePage> {
   void _onStampAvatar() {
     HapticFeedback.mediumImpact();
     setState(() => _chopStamped = true);
-    _unlockWithWhisper(
-      'secret_seal',
-      fallbackWhisper: '朱印已落，此页归你所有',
-    );
+    _unlockWithWhisper('secret_seal', fallbackWhisper: '朱印已落，此页归你所有');
   }
 
   void _onFlipAlmanac() {
@@ -151,15 +142,11 @@ class _MePageState extends ConsumerState<MePage> {
   void _onTapColophon() {
     HapticFeedback.lightImpact();
     setState(() => _colophonExpanded = !_colophonExpanded);
-    _unlockWithWhisper(
-      'secret_colophon',
-      fallbackWhisper: '手工装帧 · 愿字句常伴',
-    );
+    _unlockWithWhisper('secret_colophon', fallbackWhisper: '手工装帧 · 愿字句常伴');
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
-    if (notification.depth != 0 ||
-        notification.metrics.axis != Axis.vertical) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
       return false;
     }
     if (notification.metrics.pixels < -62 && !_marginRevealed) {
@@ -354,7 +341,7 @@ class _MePageState extends ConsumerState<MePage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _AlmanacFlipCard(
+                      AlmanacFlipCard(
                         almanac: _almanac,
                         palette: palette,
                         flipped: _almanacFlipped,
@@ -695,8 +682,9 @@ class _DogEarPainter extends CustomPainter {
   }
 }
 
-class _AlmanacFlipCard extends StatelessWidget {
-  const _AlmanacFlipCard({
+class AlmanacFlipCard extends StatelessWidget {
+  const AlmanacFlipCard({
+    super.key,
     required this.almanac,
     required this.palette,
     required this.flipped,
@@ -714,31 +702,38 @@ class _AlmanacFlipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final windows = Theme.of(context).platform == TargetPlatform.windows;
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: flipped ? math.pi : 0.0),
-        duration: const Duration(milliseconds: 460),
+        duration: Duration(milliseconds: windows ? 320 : 460),
         curve: Curves.easeInOutCubic,
         builder: (context, angle, _) {
           final showBack = angle > math.pi / 2;
+          final face = showBack
+              ? _AlmanacBack(almanac: almanac, palette: palette)
+              : _AlmanacFront(
+                  almanac: almanac,
+                  palette: palette,
+                  onOpenWheel: onOpenWheel,
+                );
+          // Paint settled text directly, without a residual perspective layer.
+          final rotation = showBack ? angle - math.pi : angle;
+          if (rotation.abs() < 1e-8) return face;
+          final matrix = Matrix4.identity()
+            ..setEntry(3, 2, windows ? 0.0008 : 0.0012);
+          // On a wide desk, limit perspective to the short edge of the card.
+          if (windows) {
+            matrix.rotateX(rotation);
+          } else {
+            matrix.rotateY(rotation);
+          }
           return Transform(
             alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(angle),
-            child: showBack
-                ? Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.rotationY(math.pi),
-                    child: _AlmanacBack(almanac: almanac, palette: palette),
-                  )
-                : _AlmanacFront(
-                    almanac: almanac,
-                    palette: palette,
-                    onOpenWheel: onOpenWheel,
-                  ),
+            transform: matrix,
+            child: face,
           );
         },
       ),
@@ -783,7 +778,10 @@ class _AlmanacFront extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2.5,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
                   color: palette.accent.withValues(alpha: isDark ? 0.2 : 0.12),
@@ -1109,7 +1107,9 @@ class _CabinetPreviewCard extends StatelessWidget {
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
-                          color: isDark ? AppColors.inkElevated : AppColors.canvas,
+                          color: isDark
+                              ? AppColors.inkElevated
+                              : AppColors.canvas,
                           border: Border.all(
                             color: isDark
                                 ? AppColors.borderDark

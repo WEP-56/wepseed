@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
@@ -176,7 +177,7 @@ class MediaSessionController extends Notifier<MediaSessionState> {
       clearError: true,
     );
     if (autoplay) await controller.play();
-    if (autoplay) unawaited(_prepareVideoPip());
+    if (Platform.isAndroid && autoplay) unawaited(_prepareVideoPip());
   }
 
   void _syncVideoState() {
@@ -206,7 +207,7 @@ class MediaSessionController extends Notifier<MediaSessionState> {
       await _audio.pause();
     } else {
       await _video?.pause();
-      await _floating.cancelOnLeavePiP();
+      if (Platform.isAndroid) await _floating.cancelOnLeavePiP();
     }
   }
 
@@ -235,7 +236,7 @@ class MediaSessionController extends Notifier<MediaSessionState> {
 
   Future<void> stop() async {
     await _audio.stop();
-    await _floating.cancelOnLeavePiP();
+    if (Platform.isAndroid) await _floating.cancelOnLeavePiP();
     await _disposeVideo();
     state = const MediaSessionState();
   }
@@ -249,7 +250,11 @@ class MediaSessionController extends Notifier<MediaSessionState> {
   }
 
   Future<void> _prepareVideoPip() async {
-    if (!state.isVideo || _video?.value.isInitialized != true) return;
+    if (!Platform.isAndroid ||
+        !state.isVideo ||
+        _video?.value.isInitialized != true) {
+      return;
+    }
     try {
       if (await _floating.isPipAvailable) {
         await _floating.enable(OnLeavePiP());
@@ -260,7 +265,11 @@ class MediaSessionController extends Notifier<MediaSessionState> {
   }
 
   Future<bool> enterVideoPip() async {
-    if (!state.isVideo || _video?.value.isInitialized != true) return false;
+    if (!Platform.isAndroid ||
+        !state.isVideo ||
+        _video?.value.isInitialized != true) {
+      return false;
+    }
     try {
       if (!await _floating.isPipAvailable) return false;
       await _floating.enable(ImmediatePiP());

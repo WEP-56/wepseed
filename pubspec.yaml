@@ -16,8 +16,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-# versionName+versionCode — tag release workflow overrides both from the git tag.
-version: 0.0.10+10
+# versionName+versionCode — release tags must match the version name below.
+version: 0.1.0+14
 environment:
   sdk: ^3.11.5
 
@@ -64,8 +64,12 @@ dependencies:
   audio_service: ^0.18.19
   floating: ^6.0.0
   flutter_inappwebview: 6.1.5
+  just_audio_windows: ^0.2.4
+  video_player_win: ^3.3.2
+  html: 0.15.6 # flutter_html 3.0 uses matches()
 
 dev_dependencies:
+  image: ^4.13.1
   flutter_test:
     sdk: flutter
 
@@ -86,7 +90,7 @@ flutter_launcher_icons:
   image_path: assets/icon/app_icon.png
   adaptive_icon_background: "#0A0A0A"
   adaptive_icon_foreground: assets/icon/app_icon_fg.png
-  adaptive_icon_foreground_inset: 16
+  adaptive_icon_foreground_inset: 12
   min_sdk_android: 21
 
 # For information on the generic Dart part of this file, see the

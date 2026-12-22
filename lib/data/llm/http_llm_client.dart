@@ -61,7 +61,7 @@ class HttpLlmClient implements LlmClient {
       'messages': [
         for (final m in messages) {'role': m.role, 'content': m.content},
       ],
-      'max_tokens': config.maxTokens,
+      'max_completion_tokens': config.maxTokens,
       'temperature': config.temperature,
     };
     final res = await _postJson(
@@ -84,7 +84,11 @@ class HttpLlmClient implements LlmClient {
         body: responseBody,
       );
     }
+    if (choices.first is Map) {
+      _checkStop(choices.first['finish_reason']);
+    }
     final msg = choices.first is Map ? choices.first['message'] : null;
+    if (msg is Map && msg['refusal'] != null) throw LlmException('模型拒绝了这次请求');
     final content = msg is Map ? msg['content'] : null;
     if (content is String) return content.trim();
     // Some proxies return content as list of parts.
@@ -150,6 +154,7 @@ class HttpLlmClient implements LlmClient {
     );
     final responseBody = _decodeUtf8Body(res);
     final data = _decodeMap(res, responseBody);
+    _checkStop(data['status']);
     // Prefer output_text convenience field if present.
     final outputText = data['output_text'];
     if (outputText is String && outputText.trim().isNotEmpty) {
@@ -219,6 +224,7 @@ class HttpLlmClient implements LlmClient {
     );
     final responseBody = _decodeUtf8Body(res);
     final data = _decodeMap(res, responseBody);
+    _checkStop(data['stop_reason']);
     final content = data['content'];
     if (content is List) {
       final buf = StringBuffer();
@@ -237,6 +243,22 @@ class HttpLlmClient implements LlmClient {
     );
   }
 
+  void _checkStop(Object? reason) {
+    switch (reason) {
+      case 'incomplete':
+      case 'length':
+      case 'max_tokens':
+      case 'model_context_window_exceeded':
+        throw LlmException('回复被截断，请增加输出上限或缩短输入');
+      case 'content_filter':
+      case 'refusal':
+        throw LlmException('模型拒绝了这次请求');
+      case 'cancelled':
+      case 'failed':
+        throw LlmException('模型未完成请求，请稍后重试');
+    }
+  }
+
   static const _maxAttempts = 3; // 1 initial + 2 retries
 
   Future<http.Response> _postJson(
@@ -245,7 +267,7 @@ class HttpLlmClient implements LlmClient {
     required Map<String, dynamic> body,
     required Duration timeout,
   }) async {
-    final encoded = jsonEncode(body);
+    final params = Map<String, dynamic>.of(body);
     Object? lastError;
     for (var attempt = 0; attempt < _maxAttempts; attempt++) {
       if (attempt > 0) {
@@ -254,11 +276,29 @@ class HttpLlmClient implements LlmClient {
       }
       try {
         final res = await _client
-            .post(uri, headers: headers, body: encoded)
+            .post(uri, headers: headers, body: jsonEncode(params))
             .timeout(timeout);
         if (res.statusCode >= 200 && res.statusCode < 300) return res;
 
         final responseBody = _decodeUtf8Body(res);
+        // Adapt only after explicit parameter rejection from a compatible endpoint.
+        if ((res.statusCode == 400 || res.statusCode == 422) &&
+            attempt + 1 < _maxAttempts) {
+          final message = responseBody.toLowerCase();
+          if (RegExp(
+            r'unsupported|not supported|unknown|unrecognized|not permitted|does not support|only the default|unexpected',
+          ).hasMatch(message)) {
+            if (message.contains('max_completion_tokens') &&
+                params.containsKey('max_completion_tokens')) {
+              params['max_tokens'] = params.remove('max_completion_tokens');
+              continue;
+            }
+            if (message.contains('temperature') &&
+                params.remove('temperature') != null) {
+              continue;
+            }
+          }
+        }
         final retryable = res.statusCode == 429 || res.statusCode >= 500;
         final err = LlmException(
           _friendlyError(res.statusCode, responseBody),
@@ -355,13 +395,8 @@ class HttpLlmClient implements LlmClient {
 
   /// Join base URL with path; handles trailing slash and full path bases.
   static Uri _join(String baseUrl, String path) {
-    var base = baseUrl.trim();
-    if (base.endsWith('/')) base = base.substring(0, base.length - 1);
-    // If user already pointed at .../v1/chat/completions, use as-is for chat.
-    if (base.endsWith('/$path') || base.endsWith(path)) {
-      return Uri.parse(base);
-    }
-    // Common: https://api.openai.com/v1
-    return Uri.parse('$base/$path');
+    final uri = Uri.parse(baseUrl.trim());
+    final base = uri.path.replaceFirst(RegExp(r'/+$'), '');
+    return uri.replace(path: base.endsWith('/$path') ? base : '$base/$path');
   }
 }

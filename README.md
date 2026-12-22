@@ -1,49 +1,59 @@
+![WEPSEED 在 Windows 桌面与 Android 手机上的阅读界面](image/wepseed.png)
+
 # WEPSEED
 
-> 把 RSS 读成一条有温度的信息流。
+**把 RSS 读成一条有温度的信息流。**
 
-WEPSEED 是一款 Android 优先、local-first 的 RSS 阅读器。它保留订阅阅读的安静和可控，也给文章、音频与视频一点更像当下产品的阅读体验：轻盈的信息流、沉浸播放器、可回看的个人轨迹，以及由你自己的 API Key 驱动的 AI 对话。
+等一班车的几分钟，在手机上读一则短文。回到桌前，把没看完的长文摊开，顺手听一期播客。WEPSEED 是一款为这些闲暇时刻做的 RSS 阅读器，支持 **Windows 和 Android**，无需注册账号。
 
-没有账号，没有云端阅读画像；订阅、文章缓存、收藏与对话都留在你的设备上。
+[下载安装包](https://github.com/WEP-56/wepseed/releases/latest) · [反馈与分享订阅源](https://github.com/WEP-56/wepseed/issues) · [隐私说明](docs/PRIVACY.md)
 
-## 它是什么样的
+## 两种读法
 
-- **像刷信息流一样读订阅**：图片与文字混排、源主页、已读状态、筛选与下拉刷新。
-- **认真阅读一篇文章**：HTML 正文、目录跳转、图片缓存、收藏、分享；原文默认在**应用内浏览器**打开（可转系统浏览器）。
-- **也能听与看**：自动识别 RSS/Atom 中的音频、视频直链；音频支持后台和系统媒体通知，视频支持全屏与 Android 小窗播放。
-- **应用内浏览器**：收藏、浏览历史、下载管理、无痕模式；站点深链打开本机 App 前会弹窗确认。
-- **陪你留下轨迹**：收藏、阅读停留与温度事件沉淀在 ME 页面，随时回看。
-- **AI 是你的，不是平台的**：可配置自己的提供商与模型。博客有“网友”评论；音视频有独立的「一起聊」对话，聊天记录本地持久化。
+**Windows · 把文章摊在桌上**
 
-## 从这里开始
+打开订阅源、文章、评论，纸页依次叠在桌面上。宽窗里可以对照着读，窄窗里点一下书脊就能回到前一页。音频和视频也有自己的「一起聊」，可以边看边问。应用启动时会拉取更新，运行期间按设置的间隔刷新。
 
-下载安装包请前往 [Releases](https://github.com/WEP-56/wepseed/releases)，大多数 Android 手机选择：
+**Android · 把阅读装进口袋**
 
-`wepseed-*-arm64-v8a.apk`
+下拉刷新，轻点卡片进入正文。听播客时可以熄屏，用系统媒体通知控制播放。看视频时可以切到画中画。后台刷新和更新通知可在 Set 调整，实际执行时间受系统省电策略影响。
 
-安装后可以先添加一个 RSS/Atom 地址，或从 OPML 导入已有订阅。音视频内容会在信息流卡片上标出类型；打开视频后，点详情控制条的“小窗播放”，或直接回到桌面，即可进入系统画中画。
+## 从一份订阅开始
+
+1. 在 **Set → RSS → 添加订阅** 粘贴 RSS、Atom、JSON Feed 地址，或试试声明了订阅链接的网站首页。已有订阅可以通过 OPML 批量迁入。
+2. 在 **New** 读正文、跳转目录、收藏文章，或者打开一期播客。Windows 全屏视频支持空格暂停、左右键跳转 10 秒、Esc 返回。
+3. 偶尔翻到 **ME**，看看最近读过的文章。点一下节气卡片，翻到今天的读签。拾遗匣里还会慢慢攒下一些阅读纪念。
+
+想试试音视频？可以订阅中文播客 [捕蛇者说](https://pythonhunter.org/episodes/feed.xml) 或视频节目 [MacBreak Weekly](https://feeds.twit.tv/mbw_video_hd.xml)。
+
+## 换一台设备，接着读
+
+默认情况下，订阅、文章和阅读记录保存在本机。需要跨端互通时，在两台设备的 **Set → RSS → WebDAV 同步** 填入同一个私有 HTTPS 目录，先在已有数据的设备上点「立即同步」，再到另一台设备上同步。
+
+- 手动合并订阅、已读记录和收藏。取消收藏会同步，删除订阅不会传播，合并时可能重新出现。
+- 服务器需支持 Basic 认证和强 ETag。同步文件 `wepseed-v1.json` 含订阅地址和收藏正文，文件本身未额外加密，请使用可信的私有目录。
+- 模型密钥、评论和聊天记录留在本机。使用可选 AI 功能时，相关内容会发送到你选择的模型服务商。音视频「一起聊」依据标题和节目说明回答。
+
+## 选择安装包
+
+前往 [GitHub Releases](https://github.com/WEP-56/wepseed/releases/latest) 下载对应文件。
+
+| 设备 | 文件名后缀 |
+| --- | --- |
+| Windows 10 / 11 x64 | `windows-x64-setup.exe` |
+| Android 大多数手机和平板 | `arm64-v8a.apk` |
+| Android 旧款 32 位 ARM 设备 | `armeabi-v7a.apk` |
+| Android x86_64 模拟器或设备 | `x86_64.apk` |
 
 ## 本地运行
 
 ```bash
 flutter pub get
-flutter run -d <device>
+flutter run -d windows
+# 或连接 Android 设备后运行
+flutter run -d <device-id>
 ```
 
-发布采用 tag 驱动的 GitHub Actions，自动构建按 ABI 拆分的 APK。签名与发布流程见 [发布工作流](.github/workflows/release.yml)。
+[发布工作流](.github/workflows/release.yml) 使用 Flutter 3.47.7。更新 `pubspec.yaml` 的版本和递增构建号后，推送同版本的 `vX.Y.Z` 标签，Actions 会构建 Windows Setup 和三个签名 APK，并将安装包及 SHA-256 清单一起发布。
 
-## 本地优先，也请了解这些边界
-
-- RSS、音视频流由你订阅的源站直接提供。
-- 使用 AI 功能时，标题、节目说明和你的问题会发送给你配置的 LLM 服务商；API Key 使用系统安全存储。
-- WEPSEED 不提供账号体系，也没有收集订阅与阅读数据的自有后端。
-
-完整说明见 [隐私政策](docs/PRIVACY.md) 与 [功能实现文档](docs/IMPLEMENTATION.md)。
-
-## 还在生长
-
-欢迎通过 [Issues](https://github.com/WEP-56/wepseed/issues) 分享好用的订阅源、异常 RSS/Atom 样本或体验建议。YouTube 与 RSSHub 订阅兼容性正在登记排查中。
-
-## License
-
-[MIT](LICENSE)
+[功能实现文档](docs/IMPLEMENTATION.md) · [MIT License](LICENSE)

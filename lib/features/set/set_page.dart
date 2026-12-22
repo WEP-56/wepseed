@@ -23,6 +23,7 @@ import '../../providers/feed_providers.dart';
 import '../../providers/radar_providers.dart';
 import '../../providers/settings_provider.dart';
 import 'llm_settings_section.dart';
+import 'webdav_dialog.dart';
 
 class SetPage extends ConsumerWidget {
   const SetPage({super.key});
@@ -100,7 +101,7 @@ class SetPage extends ConsumerWidget {
                 _NavTile(
                   icon: Icons.add_link_rounded,
                   title: '添加订阅',
-                  subtitle: '输入 RSS / Atom URL',
+                  subtitle: '网站首页 · RSS / Atom / JSON Feed',
                   onTap: () => _openAddFeed(context, ref),
                 ),
                 _NavTile(
@@ -116,9 +117,21 @@ class SetPage extends ConsumerWidget {
                   onTap: () => _exportOpml(context, ref),
                 ),
                 _NavTile(
+                  icon: Icons.cloud_sync_outlined,
+                  title: 'WebDAV 同步',
+                  subtitle: '订阅 · 已读 · 收藏',
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (_) => const WebDavDialog(),
+                  ),
+                ),
+                _NavTile(
                   icon: Icons.sync_rounded,
                   title: '刷新频率',
-                  subtitle: '后台每 ${settings.refreshMinutes} 分钟（系统最短约 15 分）',
+                  subtitle: Platform.isWindows
+                      ? '启动时及运行中每 ${settings.refreshMinutes} 分钟'
+                      : '后台每 ${settings.refreshMinutes} 分钟（系统最短约 15 分）',
                   onTap: () => _openRefresh(context, controller, settings),
                 ),
                 _SwitchTile(
@@ -176,35 +189,38 @@ class SetPage extends ConsumerWidget {
             _Section(
               title: 'DATA',
               children: [
-                _SwitchTile(
-                  icon: Icons.notifications_none_rounded,
-                  title: '更新通知',
-                  subtitle: '后台刷到新文时本地提醒',
-                  value: settings.notificationsEnabled,
-                  onChanged: (v) {
-                    controller.updateSettings(
-                      settings.copyWith(notificationsEnabled: v),
-                    );
-                  },
-                ),
-                _SwitchTile(
-                  icon: Icons.wifi_rounded,
-                  title: '仅 Wi-Fi 刷新',
-                  subtitle: '后台拉源仅走 Wi‑Fi',
-                  value: settings.wifiOnly,
-                  onChanged: (v) {
-                    controller.updateSettings(settings.copyWith(wifiOnly: v));
-                  },
-                ),
-                _NavTile(
-                  icon: Icons.battery_saver_outlined,
-                  title: '后台被杀？',
-                  subtitle: '允许自启动 / 无限制电池，周期刷新才稳',
-                  onTap: () => showAppToast(
-                    '请在系统设置中允许 WEPSEED 后台运行、自启动与通知权限',
-                    context: context,
+                if (Platform.isAndroid)
+                  _SwitchTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: '更新通知',
+                    subtitle: '后台刷到新文时本地提醒',
+                    value: settings.notificationsEnabled,
+                    onChanged: (v) {
+                      controller.updateSettings(
+                        settings.copyWith(notificationsEnabled: v),
+                      );
+                    },
                   ),
-                ),
+                if (Platform.isAndroid)
+                  _SwitchTile(
+                    icon: Icons.wifi_rounded,
+                    title: '仅 Wi-Fi 刷新',
+                    subtitle: '后台拉源仅走 Wi‑Fi',
+                    value: settings.wifiOnly,
+                    onChanged: (v) {
+                      controller.updateSettings(settings.copyWith(wifiOnly: v));
+                    },
+                  ),
+                if (Platform.isAndroid)
+                  _NavTile(
+                    icon: Icons.battery_saver_outlined,
+                    title: '后台被杀？',
+                    subtitle: '允许自启动 / 无限制电池，周期刷新才稳',
+                    onTap: () => showAppToast(
+                      '请在系统设置中允许 WEPSEED 后台运行、自启动与通知权限',
+                      context: context,
+                    ),
+                  ),
                 _NavTile(
                   icon: Icons.cleaning_services_outlined,
                   title: '清理缓存',
@@ -222,31 +238,26 @@ class SetPage extends ConsumerWidget {
             _Section(
               title: '关于',
               children: [
-                _NavTile(
-                  icon: Icons.system_update_alt_rounded,
-                  title: '检查更新',
-                  subtitle: '当前 $version',
-                  onTap: () => _openUpdates(context, version),
-                ),
+                if (Platform.isAndroid)
+                  _NavTile(
+                    icon: Icons.system_update_alt_rounded,
+                    title: '检查更新',
+                    subtitle: '当前 $version',
+                    onTap: () => _openUpdates(context, version),
+                  ),
                 _NavTile(
                   icon: Icons.description_outlined,
                   title: '用户协议',
                   subtitle: '在 GitHub 查看',
-                  onTap: () => openUrl(
-                    kTermsUrl,
-                    context: context,
-                    title: '用户协议',
-                  ),
+                  onTap: () =>
+                      openUrl(kTermsUrl, context: context, title: '用户协议'),
                 ),
                 _NavTile(
                   icon: Icons.privacy_tip_outlined,
                   title: '隐私政策',
                   subtitle: '在 GitHub 查看',
-                  onTap: () => openUrl(
-                    kPrivacyUrl,
-                    context: context,
-                    title: '隐私政策',
-                  ),
+                  onTap: () =>
+                      openUrl(kPrivacyUrl, context: context, title: '隐私政策'),
                 ),
                 _NavTile(
                   icon: Icons.info_outline_rounded,
@@ -290,8 +301,9 @@ class SetPage extends ConsumerWidget {
   String _downloadsSubtitle(WidgetRef ref) {
     final items = ref.watch(downloadListProvider);
     if (items.isEmpty) return '查看与管理下载文件';
-    final active =
-        items.where((e) => e.status == DownloadStatus.downloading).length;
+    final active = items
+        .where((e) => e.status == DownloadStatus.downloading)
+        .length;
     if (active > 0) return '$active 个进行中 · 共 ${items.length} 条';
     return '${items.length} 条记录';
   }
@@ -332,7 +344,9 @@ class SetPage extends ConsumerWidget {
                   child: const Text('取消'),
                 ),
                 FilledButton(
-                  onPressed: snap.hasData ? () => Navigator.pop(ctx, true) : null,
+                  onPressed: snap.hasData
+                      ? () => Navigator.pop(ctx, true)
+                      : null,
                   child: const Text('清理'),
                 ),
               ],
@@ -818,11 +832,8 @@ class SetPage extends ConsumerWidget {
               const SizedBox(height: 18),
               _PrimaryButton(
                 label: 'GitHub 仓库',
-                onTap: () => openUrl(
-                  kGithubHome,
-                  context: context,
-                  title: 'WEPSEED',
-                ),
+                onTap: () =>
+                    openUrl(kGithubHome, context: context, title: 'WEPSEED'),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -888,11 +899,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
     if (latest == null) return;
     final asset = _service.pickApkAsset(latest);
     if (asset == null) {
-      await openUrl(
-        latest.htmlUrl,
-        context: context,
-        title: 'Release',
-      );
+      await openUrl(latest.htmlUrl, context: context, title: 'Release');
       return;
     }
 
@@ -927,10 +934,7 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             );
           }
           // APK binary: system browser (download manager / store).
-          await openUrl(
-            asset.downloadUrl,
-            mode: UrlOpenMode.system,
-          );
+          await openUrl(asset.downloadUrl, mode: UrlOpenMode.system);
           return;
         }
       }
@@ -994,11 +998,8 @@ class _UpdateSheetState extends State<_UpdateSheet> {
             _PrimaryButton(label: '重试', onTap: _check),
             const SizedBox(height: 8),
             TextButton(
-              onPressed: () => openUrl(
-                kGithubReleases,
-                context: context,
-                title: 'Releases',
-              ),
+              onPressed: () =>
+                  openUrl(kGithubReleases, context: context, title: 'Releases'),
               child: const Text('在浏览器打开 Releases'),
             ),
           ] else if (_result != null && !_result!.hasUpdate) ...[

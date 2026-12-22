@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:html/parser.dart' as html;
 
 import 'rss_models.dart';
 
@@ -44,20 +45,56 @@ class RssClient {
       if (page.notModified || page.body == null) return page;
       final channelId = _youtubeChannelIdFromHtml(page.body!);
       if (channelId != null) {
-        return _fetchUri(
-          _youtubeFeedUri(channelId),
-          timeout: effectiveTimeout,
-        );
+        return _fetchUri(_youtubeFeedUri(channelId), timeout: effectiveTimeout);
       }
       return page;
     }
 
-    return _fetchUri(
+    final result = await _fetchUri(
       uri,
       etag: etag,
       lastModified: lastModified,
       timeout: effectiveTimeout,
     );
+    final body = result.body;
+    if (body == null ||
+        !RegExp(
+          r'^\s*(?:<!doctype\s+html|<html\b|<head\b)',
+          caseSensitive: false,
+        ).hasMatch(body)) {
+      return result;
+    }
+    final doc = html.parse(body);
+    final base = Uri.parse(result.resolvedUrl ?? url);
+    for (final link in doc.querySelectorAll('link[href]')) {
+      final attr = link.attributes;
+      if (!(attr['rel'] ?? '')
+          .toLowerCase()
+          .split(RegExp(r'\s+'))
+          .contains('alternate')) {
+        continue;
+      }
+      final type = attr['type']?.split(';').first.trim().toLowerCase();
+      if (!const {
+        'application/rss+xml',
+        'application/atom+xml',
+        'application/feed+json',
+        'application/rdf+xml',
+      }.contains(type)) {
+        continue;
+      }
+      final href = Uri.tryParse(attr['href']!.trim());
+      if (href == null) continue;
+      final target = base.resolveUri(href);
+      if (target.host.isEmpty ||
+          target.userInfo.isNotEmpty ||
+          !{'http', 'https'}.contains(target.scheme) ||
+          target == base) {
+        continue;
+      }
+      return _fetchUri(target, timeout: effectiveTimeout);
+    }
+    throw RssException('这是网页，未发现订阅链接，请粘贴源地址');
   }
 
   Future<FeedFetchResult> _fetchUri(
