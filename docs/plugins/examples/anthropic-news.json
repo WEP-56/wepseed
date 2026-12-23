@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "com.anthropic.news",
+  "version": "1.0.0",
+  "name": "Anthropic · News",
+  "description": "直接从官方新闻栏目读取公开文章，打开文章再获取正文。",
+  "origins": [
+    "https://www.anthropic.com"
+  ],
+  "list": {
+    "request": {
+      "url": "https://www.anthropic.com/news"
+    },
+    "format": "html",
+    "items": "article",
+    "fields": {
+      "title": [
+        {
+          "selector": "a[class$=\"_tileLink\"] h2"
+        },
+        {
+          "selector": "a[class$=\"_tileLink\"] h3"
+        },
+        {
+          "selector": "a[class$=\"_title-link\"]"
+        },
+        {
+          "selector": "h2"
+        },
+        {
+          "selector": "h3"
+        }
+      ],
+      "link": [
+        {
+          "selector": "a[class$=\"_tileLink\"]",
+          "attr": "href"
+        },
+        {
+          "selector": "a[class$=\"_title-link\"]",
+          "attr": "href"
+        }
+      ],
+      "summary": [
+        {
+          "selector": "a[class$=\"_tileLink\"] p"
+        },
+        {
+          "selector": "p[class$=\"_summary\"]"
+        }
+      ]
+    }
+  },
+  "homepage": "https://www.anthropic.com/news",
+  "detail": {
+    "request": {
+      "url": "{{link}}"
+    },
+    "format": "html",
+    "fields": {
+      "contentHtml": {
+        "selector": "article",
+        "attr": "html"
+      }
+    }
+  },
+  "refresh": {
+    "minIntervalMinutes": 120
+  }
+}

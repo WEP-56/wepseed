@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "com.toscrape.quotes",
+  "name": "Quotes · 动态语录",
+  "version": "1.0.0",
+  "origins": [
+    "https://quotes.toscrape.com"
+  ],
+  "list": {
+    "request": {
+      "engine": "webview",
+      "url": "https://quotes.toscrape.com/js/",
+      "actions": [
+        {
+          "type": "waitFor",
+          "selector": ".quote"
+        },
+        {
+          "type": "scroll",
+          "distance": 200
+        }
+      ],
+      "waitFor": {
+        "selector": ".quote .text",
+        "timeoutMs": 20000
+      }
+    },
+    "format": "html",
+    "items": ".quote",
+    "fields": {
+      "title": {
+        "selector": ".author"
+      },
+      "guid": {
+        "selector": ".text"
+      },
+      "contentHtml": {
+        "selector": ":scope",
+        "attr": "html"
+      },
+      "author": {
+        "selector": ".author"
+      },
+      "link": {
+        "value": "https://quotes.toscrape.com/js/"
+      }
+    }
+  }
+}

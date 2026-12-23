@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "com.somafm.recent",
+  "version": "1.0.0",
+  "name": "SomaFM · 最近播过",
+  "description": "像翻阅一份电台播放日记。选择一档电台，关注最近播过的曲目。",
+  "origins": [
+    "https://somafm.com"
+  ],
+  "list": {
+    "request": {
+      "url": "https://somafm.com/songs/{{params.channel}}.json"
+    },
+    "format": "json",
+    "items": "$.songs",
+    "fields": {
+      "guid": {
+        "path": "$.date"
+      },
+      "title": {
+        "path": "$.title"
+      },
+      "author": {
+        "path": "$.artist"
+      },
+      "summary": {
+        "path": "$.album"
+      },
+      "publishedAt": {
+        "path": "$.date",
+        "unit": "s"
+      }
+    }
+  },
+  "homepage": "https://somafm.com/",
+  "parameters": [
+    {
+      "key": "channel",
+      "label": "电台",
+      "type": "select",
+      "options": [
+        "groovesalad",
+        "dronezone",
+        "lush",
+        "beatblender",
+        "illstreet"
+      ],
+      "default": "groovesalad"
+    }
+  ],
+  "refresh": {
+    "minIntervalMinutes": 15
+  }
+}

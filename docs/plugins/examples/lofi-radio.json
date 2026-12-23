@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "id": "radio.lofi.rotation",
+  "version": "1.0.0",
+  "name": "Lofi Radio · Purrple Cat",
+  "author": "Wepseed 示例",
+  "description": "来自 Lofi Radio 官方播放器的公开轮播曲目。音乐与艺术版权归原作者所有；仅提供正常的线上收听入口。",
+  "homepage": "https://lofi.radio/",
+  "icon": "https://lofi.radio/Livestream.jpg",
+  "origins": [
+    "https://lofi.radio"
+  ],
+  "refresh": {
+    "minIntervalMinutes": 1440
+  },
+  "list": {
+    "request": {
+      "url": "https://lofi.radio/track-info.json"
+    },
+    "format": "json",
+    "items": "$.tracks",
+    "itemsMode": "entries",
+    "itemsRequire": "$.value.download",
+    "fields": {
+      "guid": {
+        "path": "$.key",
+        "pattern": "^[^/\\\\?#\\x00-\\x1f]+\\.mp3$"
+      },
+      "title": [
+        {
+          "path": "$.value.title"
+        },
+        {
+          "path": "$.key",
+          "pattern": "^([^/\\\\?#\\x00-\\x1f]+)\\.mp3$",
+          "group": 1
+        }
+      ],
+      "link": {
+        "value": "https://lofi.radio/"
+      },
+      "author": [
+        {
+          "path": "$.value.artist"
+        },
+        {
+          "value": "Purrple Cat"
+        }
+      ],
+      "summary": {
+        "path": "$.value.album"
+      },
+      "mediaType": {
+        "value": "audio"
+      },
+      "enclosureMime": {
+        "value": "audio/mpeg"
+      },
+      "enclosureUrl": {
+        "path": "$.key",
+        "pattern": "^[^/\\\\?#\\x00-\\x1f]+\\.mp3$",
+        "urlTemplate": "https://lofi.radio/songs/{{value}}"
+      }
+    }
+  }
+}

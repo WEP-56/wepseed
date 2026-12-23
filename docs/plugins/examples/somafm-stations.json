@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "com.somafm.stations",
+  "version": "1.0.0",
+  "name": "SomaFM · 电台目录",
+  "description": "独立网络电台。浏览频道与曲风，按需打开官方播放列表。",
+  "origins": [
+    "https://somafm.com",
+    "https://api.somafm.com"
+  ],
+  "list": {
+    "request": {
+      "url": "https://somafm.com/channels.json"
+    },
+    "format": "json",
+    "items": "$.channels",
+    "fields": {
+      "guid": {
+        "path": "$.id"
+      },
+      "title": {
+        "path": "$.title"
+      },
+      "author": {
+        "path": "$.dj"
+      },
+      "summary": {
+        "path": "$.description"
+      },
+      "link": {
+        "path": "$.playlists[0].url"
+      },
+      "imageUrl": {
+        "path": "$.image"
+      },
+      "publishedAt": {
+        "path": "$.updated",
+        "unit": "s"
+      }
+    }
+  },
+  "homepage": "https://somafm.com/",
+  "refresh": {
+    "minIntervalMinutes": 360
+  }
+}

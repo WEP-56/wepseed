@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "com.v2ex.node",
+  "version": "1.0.0",
+  "name": "V2EX · 节点",
+  "description": "订阅一个自己关注的 V2EX 节点。",
+  "origins": [
+    "https://www.v2ex.com"
+  ],
+  "list": {
+    "request": {
+      "url": "https://www.v2ex.com/api/topics/show.json?node_name={{params.node}}"
+    },
+    "format": "json",
+    "items": "$",
+    "fields": {
+      "guid": {
+        "path": "$.id"
+      },
+      "title": {
+        "path": "$.title"
+      },
+      "author": {
+        "path": "$.member.username"
+      },
+      "link": {
+        "path": "$.url"
+      },
+      "publishedAt": {
+        "path": "$.created",
+        "unit": "s"
+      },
+      "contentHtml": {
+        "path": "$.content_rendered"
+      },
+      "contentText": {
+        "path": "$.content"
+      }
+    }
+  },
+  "homepage": "https://www.v2ex.com/",
+  "parameters": [
+    {
+      "key": "node",
+      "label": "节点名",
+      "type": "text",
+      "default": "programmer"
+    }
+  ],
+  "refresh": {
+    "minIntervalMinutes": 30
+  }
+}

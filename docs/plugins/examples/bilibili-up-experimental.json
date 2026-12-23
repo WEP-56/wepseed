@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "com.bilibili.space-dynamics",
+  "version": "1.0.0",
+  "name": "哔哩哔哩 · UP 主动态（实验）",
+  "description": "仅用于声明式协议演示；站点返回风控时停止，不绕过验证。",
+  "origins": [
+    "https://api.bilibili.com",
+    "https://www.bilibili.com",
+    "https://t.bilibili.com",
+    "https://space.bilibili.com"
+  ],
+  "list": {
+    "request": {
+      "url": "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid={{params.uid}}&timezone_offset=-480"
+    },
+    "format": "json",
+    "response": {"field":"code", "rateLimited":[-799], "needsAction":[-352,-412]},
+    "items": "$.data.items",
+    "fields": {
+      "guid": {
+        "path": "$.id_str"
+      },
+      "title": [
+        {
+          "path": "$.modules.module_dynamic.major.archive.title"
+        },
+        {
+          "path": "$.modules.module_dynamic.major.article.title"
+        },
+        {
+          "path": "$.modules.module_dynamic.major.opus.title"
+        },
+        {
+          "path": "$.modules.module_dynamic.desc.text"
+        }
+      ],
+      "author": {
+        "path": "$.modules.module_author.name"
+      },
+      "publishedAt": {
+        "path": "$.modules.module_author.pub_ts",
+        "unit": "s"
+      },
+      "contentText": {
+        "path": "$.modules.module_dynamic.desc.text"
+      },
+      "link": {
+        "path": "$.modules.module_dynamic.major.archive.jump_url"
+      }
+    }
+  },
+  "parameters": [
+    {
+      "key": "uid",
+      "label": "UP 主 UID",
+      "type": "text",
+      "default": "80434084"
+    }
+  ],
+  "refresh": {
+    "minIntervalMinutes": 60
+  }
+}
+

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "id": "com.bilibili.space-videos",
+  "version": "1.0.0",
+  "name": "哔哩哔哩 · UP 主投稿（实验）",
+  "description": "公开投稿试验，默认 weq56（UID 80434084）。匿名接口目前限流，旧接口已弃用；不要频繁刷新或绕过验证。本规则不提供登录或签名能力。",
+  "homepage": "https://space.bilibili.com/80434084",
+  "origins": [
+    "https://api.bilibili.com",
+    "https://www.bilibili.com",
+    "https://space.bilibili.com",
+    "https://i0.hdslb.com",
+    "https://i1.hdslb.com",
+    "https://i2.hdslb.com"
+  ],
+  "parameters": [
+    {
+      "key": "uid",
+      "label": "UP 主 UID",
+      "type": "text",
+      "default": "80434084"
+    }
+  ],
+  "list": {
+    "request": {
+      "url": "https://api.bilibili.com/x/space/arc/search?mid={{params.uid}}&pn={{page}}&ps=20&order=pubdate"
+    },
+    "format": "json",
+    "response": {"field":"code", "rateLimited":[-799], "needsAction":[-352,-412]},
+    "items": "$.data.list.vlist",
+    "fields": {
+      "guid": {
+        "path": "$.bvid",
+        "pattern": "^BV[A-Za-z0-9]{10}$"
+      },
+      "title": {
+        "path": "$.title"
+      },
+      "link": {
+        "path": "$.bvid",
+        "pattern": "^BV[A-Za-z0-9]{10}$",
+        "urlTemplate": "https://www.bilibili.com/video/{{value}}"
+      },
+      "author": {
+        "path": "$.author"
+      },
+      "summary": {
+        "path": "$.description"
+      },
+      "publishedAt": {
+        "path": "$.created",
+        "unit": "s"
+      },
+      "imageUrl": {
+        "path": "$.pic"
+      },
+      "mediaType": {
+        "value": "video"
+      }
+    }
+  },
+  "refresh": {
+    "minIntervalMinutes": 60
+  }
+}

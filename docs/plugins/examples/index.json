@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "type": "wepseed-plugin-index",
+  "name": "Wepseed 示例订阅",
+  "plugins": [
+    {"id":"com.toscrape.quotes","name":"Quotes · 动态语录","url":"./quotes-webview.json"},
+    {
+      "id": "radio.lofi.rotation",
+      "name": "Lofi Radio · Purrple Cat",
+      "url": "./lofi-radio.json"
+    },
+    {
+      "id": "com.somafm.recent",
+      "name": "SomaFM · 最近播过",
+      "url": "./somafm-recent.json"
+    },
+    {
+      "id": "com.somafm.stations",
+      "name": "SomaFM · 电台目录",
+      "url": "./somafm-stations.json"
+    },
+    {
+      "id": "com.v2ex.node",
+      "name": "V2EX · 节点",
+      "url": "./v2ex-node.json"
+    },
+    {
+      "id": "com.anthropic.news",
+      "name": "Anthropic · News",
+      "url": "./anthropic-news.json"
+    }
+  ]
+}
