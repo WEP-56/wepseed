@@ -102,7 +102,7 @@ class SetPage extends ConsumerWidget {
                   icon: Icons.add_link_rounded,
                   title: '添加订阅',
                   subtitle: '网站首页 · RSS / Atom / JSON Feed',
-                  onTap: () => _openAddFeed(context, ref),
+                  onTap: () => showAddFeedSheet(context, ref),
                 ),
                 _NavTile(
                   icon: Icons.file_upload_outlined,
@@ -368,64 +368,6 @@ class SetPage extends ConsumerWidget {
       if (context.mounted) {
         showAppToast('清理失败：$e', context: context);
       }
-    }
-  }
-
-  Future<void> _openAddFeed(BuildContext context, WidgetRef ref) async {
-    final urlCtrl = TextEditingController();
-    var busy = false;
-
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModal) {
-            return _SheetScaffold(
-              title: '添加订阅',
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: urlCtrl,
-                    autofocus: true,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Feed URL',
-                      hintText: 'https://example.com/feed.xml',
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _PrimaryButton(
-                    label: busy ? '拉取中…' : '添加',
-                    onTap: busy
-                        ? () {}
-                        : () async {
-                            final url = urlCtrl.text.trim();
-                            if (url.isEmpty) return;
-                            setModal(() => busy = true);
-                            try {
-                              await ref.read(feedActionsProvider).addFeed(url);
-                              if (ctx.mounted) Navigator.pop(ctx, true);
-                            } catch (e) {
-                              setModal(() => busy = false);
-                              if (ctx.mounted) {
-                                showAppToast('$e', context: ctx);
-                              }
-                            }
-                          },
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    if (ok == true && context.mounted) {
-      showAppToast('已添加订阅', context: context);
     }
   }
 
@@ -1286,5 +1228,68 @@ class _PrimaryButton extends StatelessWidget {
         child: Text(label),
       ),
     );
+  }
+}
+
+/// 「添加订阅」底部表单。
+///
+/// Set · RSS 的「添加订阅」与 New 空态的「去添加订阅」共用这一份，避免出现第二个
+/// 添加表单实现。成功后自己 Toast，调用方不需要返回值。
+Future<void> showAddFeedSheet(BuildContext context, WidgetRef ref) async {
+  final urlCtrl = TextEditingController();
+  var busy = false;
+
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setModal) {
+          return _SheetScaffold(
+            title: '添加订阅',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: urlCtrl,
+                  autofocus: true,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'Feed URL',
+                    hintText: 'https://example.com/feed.xml',
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _PrimaryButton(
+                  label: busy ? '拉取中…' : '添加',
+                  onTap: busy
+                      ? () {}
+                      : () async {
+                          final url = urlCtrl.text.trim();
+                          if (url.isEmpty) return;
+                          setModal(() => busy = true);
+                          try {
+                            await ref.read(feedActionsProvider).addFeed(url);
+                            if (ctx.mounted) Navigator.pop(ctx, true);
+                          } catch (e) {
+                            setModal(() => busy = false);
+                            if (ctx.mounted) {
+                              showAppToast('$e', context: ctx);
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  // 不 dispose urlCtrl：关闭动画期间 TextField 仍在树上，会 removeListener 报错。
+  if (ok == true && context.mounted) {
+    showAppToast('已添加订阅', context: context);
   }
 }

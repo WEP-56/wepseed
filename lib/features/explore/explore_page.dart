@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
 import '../../data/rsshub/radar_models.dart';
 import '../../data/rsshub/radar_probe.dart';
+import '../../data/rsshub/radar_probe_message.dart';
 import '../../providers/feed_providers.dart';
 import '../../providers/radar_providers.dart';
 
@@ -148,7 +149,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     }
   }
 
-  Future<void> _onTest(String? url) async {
+  Future<void> _onTest(String? url, {bool requireConfig = false}) async {
     if (url == null || url.isEmpty) {
       showAppToast('请先完成前面步骤', context: context);
       return;
@@ -160,12 +161,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     });
     final result = await probeRadarUrl(url);
     if (!mounted) return;
+    final message = radarProbeMessage(result, requireConfig: requireConfig);
     setState(() {
       _probing = false;
       _probeOk = result.ok;
-      _probeMessage = result.message;
+      _probeMessage = message;
     });
-    showAppToast(result.message, context: context);
+    showAppToast(message, context: context);
   }
 
   Future<void> _onAdd(String? url) async {
@@ -854,7 +856,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: _probing || _adding ? null : () => _onTest(url),
+                onPressed: _probing || _adding
+                    ? null
+                    : () => _onTest(
+                        url,
+                        requireConfig: route?.requireConfig ?? false,
+                      ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(46),
                   shape: RoundedRectangleBorder(

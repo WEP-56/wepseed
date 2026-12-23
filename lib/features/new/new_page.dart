@@ -12,9 +12,9 @@ import '../../desktop/desk_state.dart';
 import '../../providers/article_providers.dart';
 import '../../providers/feed_providers.dart';
 import '../../providers/settings_provider.dart';
-import '../../providers/shell_providers.dart';
 import '../../widgets/app_network_image.dart';
 import '../../widgets/pressable.dart';
+import '../set/set_page.dart';
 import 'feed_card.dart';
 
 /// New feed — masonry stream without left-edge timeline scrubber.
@@ -88,8 +88,7 @@ class NewPage extends ConsumerWidget {
                   if (feeds.isEmpty)
                     _EmptySourcesHint(
                       isDark: isDark,
-                      onAdd: () =>
-                          ref.read(tabIndexProvider.notifier).setTab(2),
+                      onAdd: () => showAddFeedSheet(context, ref),
                     )
                   else
                     const _SourceStrip(),
@@ -115,7 +114,7 @@ class NewPage extends ConsumerWidget {
               hasScrollBody: false,
               child: _EmptyFeedState(
                 isDark: isDark,
-                onGoSet: () => ref.read(tabIndexProvider.notifier).setTab(2),
+                onAdd: () => showAddFeedSheet(context, ref),
               ),
             )
           else if (!loading && feeds.isNotEmpty && articles.isEmpty)
@@ -549,10 +548,10 @@ class _EmptySourcesHint extends StatelessWidget {
 }
 
 class _EmptyFeedState extends StatelessWidget {
-  const _EmptyFeedState({required this.isDark, required this.onGoSet});
+  const _EmptyFeedState({required this.isDark, required this.onAdd});
 
   final bool isDark;
-  final VoidCallback onGoSet;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -588,7 +587,7 @@ class _EmptyFeedState extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           FilledButton(
-            onPressed: onGoSet,
+            onPressed: onAdd,
             style: FilledButton.styleFrom(
               backgroundColor: isDark ? AppColors.white : AppColors.black,
               foregroundColor: isDark ? AppColors.black : AppColors.white,
