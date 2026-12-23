@@ -1,6 +1,12 @@
 # Wepseed 示例订阅
 
-这些文件是协议 v1 的第三方公开内容示例，并非对应站点官方发布。通过 **Set → 信息源 → 添加订阅 → 选择文件** 安装单个 JSON，阅读访问来源与参数后确认添加。支持的开发版也可订阅仓库发布后的 `index.json` HTTPS 直链；订阅仓库不等于安装全部插件。
+这些示例按 [Wepseed JSON 订阅插件协议 v1](../../../wepseed-json-plugin.md) 编写，均由第三方提供。通过 **Set → 信息源 → 添加订阅 → 选择文件** 安装单个 JSON，阅读访问来源与参数后确认添加。
+
+从 v0.2.0 起，也可以在 **Set → 信息源 → 导入 → 插件仓库** 粘贴下方地址，点「订阅目录」后按需安装。目录收录表中前六个示例，两个实验插件需单独导入。
+
+```text
+https://raw.githubusercontent.com/WEP-56/wepseed/main/docs/plugins/examples/index.json
+```
 
 | 文件 | 用途 | 验证边界 |
 | --- | --- | --- |
