@@ -36,6 +36,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     for (final c in _paramControllers.values) {
       c.dispose();
     }
+    // 清空而不是只释放：进行中的异步流程（如 _onAdd 的收尾）之后若再遍历
+    // 这个 map，不应再拿到已释放的 controller。
+    _paramControllers.clear();
     _customInstanceController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -177,9 +180,24 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     try {
       final added = await showAddSource(context, ref, initialUrl: url);
       if (added != true || !mounted) return;
-      await ref.read(radarDraftProvider.notifier).persistNow();
+      // 成功后回到「来源」步：保留实例，清掉来源/路由/参数，接着加下一个。
+      await ref.read(radarDraftProvider.notifier).resetAfterAdd();
+      // resetAfterAdd 里有落盘 await：页面可能已在那之后被销毁，
+      // State.dispose 已释放过这些 controller，这里必须再查一次 mounted，
+      // 否则会重复 dispose 已释放的输入框 controller。
       if (!mounted) return;
-      showAppToast('已添加订阅', context: context);
+      for (final c in _paramControllers.values) {
+        c.dispose();
+      }
+      _paramControllers.clear();
+      _searchController.clear();
+      setState(() {
+        _adding = false;
+        _step = 1;
+        _probeMessage = null;
+        _probeOk = null;
+      });
+      showAppToast('已添加订阅，可继续选择下一个', context: context);
     } catch (e) {
       if (!mounted) return;
       showAppToast(
