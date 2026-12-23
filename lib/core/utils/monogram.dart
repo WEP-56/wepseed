@@ -36,11 +36,27 @@ class MonogramAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final plate = avatarPlate(seed ?? label);
-    final bg = filled ? plate : (isDark ? AppColors.inkCard : AppColors.wash);
-    final fg = filled
-        ? Colors.white
-        : (isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight);
+    final textStyle = TextStyle(
+      color: filled
+          ? Colors.white
+          : (isDark
+                ? AppColors.textTertiaryDark
+                : AppColors.textTertiaryLight),
+      fontSize: size * 0.38,
+      fontWeight: FontWeight.w600,
+      height: 1,
+      letterSpacing: -0.2,
+    );
+
+    // 未选中态（底栏 ME tab）只留一个三级灰色首字母，无底无描边，
+    // 与其它 tab 图标的 textTertiary 灰保持一致。
+    if (!filled) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: Center(child: Text(monogram(label), style: textStyle)),
+      );
+    }
 
     return Container(
       width: size,
@@ -48,23 +64,9 @@ class MonogramAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: bg,
-        border: filled
-            ? null
-            : Border.all(
-                color: isDark ? AppColors.borderDark : AppColors.borderLight,
-              ),
+        color: avatarPlate(seed ?? label),
       ),
-      child: Text(
-        monogram(label),
-        style: TextStyle(
-          color: fg,
-          fontSize: size * 0.38,
-          fontWeight: FontWeight.w600,
-          height: 1,
-          letterSpacing: -0.2,
-        ),
-      ),
+      child: Text(monogram(label), style: textStyle),
     );
   }
 }
