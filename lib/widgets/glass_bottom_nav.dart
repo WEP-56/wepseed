@@ -153,8 +153,8 @@ class _GlassBottomNavState extends ConsumerState<GlassBottomNav> {
       ),
       AppTab.set => _NavIcon(
         selected: selected,
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
+        icon: Icons.settings_outlined,
+        activeIcon: Icons.settings_rounded,
         onTap: onTap,
       ),
     };
