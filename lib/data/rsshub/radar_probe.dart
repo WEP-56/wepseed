@@ -2,19 +2,35 @@ import 'package:http/http.dart' as http;
 
 import 'radar_models.dart';
 
+/// Whether the RSSHub instance behind a probe URL answered its `healthz` check.
+///
+/// Only filled in when the feed request itself failed: a successful feed needs
+/// no second request, so a passing probe reports [notChecked].
+enum RadarInstanceStatus { notChecked, online, offline }
+
 class RadarProbeResult {
   const RadarProbeResult({
     required this.ok,
     required this.message,
     this.statusCode,
+    this.instanceStatus = RadarInstanceStatus.notChecked,
   });
 
   final bool ok;
+
+  /// Technical detail, e.g. `HTTP 503` or `连接超时`. User-facing wording is
+  /// composed by `radarProbeMessage`.
   final String message;
   final int? statusCode;
+  final RadarInstanceStatus instanceStatus;
 }
 
 /// Lightweight connectivity / feed-ish probe for radar "测试".
+///
+/// A failing route is ambiguous on public instances: the instance can be down,
+/// or just that route (many routes need instance-side configuration, e.g.
+/// Twitter needs a login token, and answer 503). So a failure triggers one
+/// `{origin}/healthz` check to tell those two apart.
 Future<RadarProbeResult> probeRadarUrl(
   String url, {
   http.Client? client,
@@ -51,6 +67,7 @@ Future<RadarProbeResult> probeRadarUrl(
         ok: false,
         message: 'HTTP $code',
         statusCode: code,
+        instanceStatus: await _probeInstance(uri, c),
       );
     }
     final body = response.body;
@@ -74,14 +91,47 @@ Future<RadarProbeResult> probeRadarUrl(
     );
   } on Exception catch (e) {
     final s = e.toString();
+    final instanceStatus = await _probeInstance(uri, c);
     if (s.contains('TimeoutException') || s.contains('timed out')) {
-      return const RadarProbeResult(ok: false, message: '连接超时');
+      return RadarProbeResult(
+        ok: false,
+        message: '连接超时',
+        instanceStatus: instanceStatus,
+      );
     }
     if (s.contains('SocketException') || s.contains('Failed host lookup')) {
-      return const RadarProbeResult(ok: false, message: '网络不可用或域名无法解析');
+      return RadarProbeResult(
+        ok: false,
+        message: '网络不可用或域名无法解析',
+        instanceStatus: instanceStatus,
+      );
     }
-    return RadarProbeResult(ok: false, message: '请求失败');
+    return RadarProbeResult(
+      ok: false,
+      message: '请求失败',
+      instanceStatus: instanceStatus,
+    );
   } finally {
     if (owned) c.close();
+  }
+}
+
+Future<RadarInstanceStatus> _probeInstance(Uri feedUri, http.Client client) async {
+  try {
+    final healthUri = Uri(
+      scheme: feedUri.scheme,
+      host: feedUri.host,
+      port: feedUri.hasPort ? feedUri.port : null,
+      path: '/healthz',
+    );
+    final response = await client
+        .get(healthUri)
+        .timeout(const Duration(seconds: 6));
+    final code = response.statusCode;
+    return code >= 200 && code < 300
+        ? RadarInstanceStatus.online
+        : RadarInstanceStatus.offline;
+  } on Exception {
+    return RadarInstanceStatus.offline;
   }
 }
