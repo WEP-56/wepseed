@@ -1,4 +1,5 @@
 ![WEPSEED 在 Windows 桌面与 Android 手机上的阅读界面](image/wepseed.png)
+![GIF 界面示意图](image/wepseed-readme.gif)
 
 # WEPSEED
 
@@ -57,3 +58,6 @@ flutter run -d <device-id>
 [发布工作流](.github/workflows/release.yml) 使用 Flutter 3.47.7。更新 `pubspec.yaml` 的版本和递增构建号后，推送同版本的 `vX.Y.Z` 标签，Actions 会构建 Windows Setup 和三个签名 APK，并将安装包及 SHA-256 清单一起发布。
 
 [功能实现文档](docs/IMPLEMENTATION.md) · [MIT License](LICENSE)
+
+## LinuxDo
+此项目在 [Linux.do社区](https://linux.do/) 交流与推广
