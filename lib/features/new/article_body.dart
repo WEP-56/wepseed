@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/html_entities.dart';
 import '../../core/utils/open_url.dart';
 import '../../data/models/models.dart';
+import '../../widgets/image_viewer.dart';
 import 'article_toc.dart';
 
 /// Renders article body: HTML when available, else plain text.
@@ -60,21 +61,28 @@ class ArticleBody extends StatelessWidget {
               }
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: CachedNetworkImage(
-                    imageUrl: src,
-                    fit: BoxFit.contain,
-                    width: double.infinity,
-                    placeholder: (_, _) => Container(
-                      height: 160,
-                      color: isDark ? AppColors.inkSoft : AppColors.wash,
-                    ),
-                    errorWidget: (_, _, _) => Container(
-                      height: 80,
-                      alignment: Alignment.center,
-                      color: isDark ? AppColors.inkSoft : AppColors.wash,
-                      child: Icon(Icons.broken_image_outlined, color: muted),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    final context = ctx.buildContext;
+                    if (context != null) showImageViewer(context, url: src);
+                  },
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: CachedNetworkImage(
+                      imageUrl: src,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      placeholder: (_, _) => Container(
+                        height: 160,
+                        color: isDark ? AppColors.inkSoft : AppColors.wash,
+                      ),
+                      errorWidget: (_, _, _) => Container(
+                        height: 80,
+                        alignment: Alignment.center,
+                        color: isDark ? AppColors.inkSoft : AppColors.wash,
+                        child: Icon(Icons.broken_image_outlined, color: muted),
+                      ),
                     ),
                   ),
                 ),

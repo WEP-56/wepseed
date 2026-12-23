@@ -18,6 +18,7 @@ import '../../providers/article_providers.dart';
 import '../../providers/comment_providers.dart';
 import '../../providers/core_providers.dart';
 import '../../widgets/app_network_image.dart';
+import '../../widgets/image_viewer.dart';
 import '../../widgets/liquid_glass.dart';
 import '../media/media_llm_chat.dart';
 import '../media/media_player_widgets.dart';
@@ -745,14 +746,17 @@ class _CoverSliver extends StatelessWidget {
     return SliverToBoxAdapter(
       child: Stack(
         children: [
-          Hero(
-            tag: 'cover-${article.id}',
-            child: AspectRatio(
-              aspectRatio: article.imageAspect.clamp(0.7, 1.6),
-              child: AppNetworkImage(
-                url: article.imageUrl!,
-                fit: BoxFit.cover,
-                width: double.infinity,
+          GestureDetector(
+            onTap: () => showImageViewer(context, url: article.imageUrl!),
+            child: Hero(
+              tag: 'cover-${article.id}',
+              child: AspectRatio(
+                aspectRatio: article.imageAspect.clamp(0.7, 1.6),
+                child: AppNetworkImage(
+                  url: article.imageUrl!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
               ),
             ),
           ),
