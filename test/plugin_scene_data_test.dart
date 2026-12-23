@@ -11,20 +11,12 @@ import 'package:wepseed/data/repositories/drift_article_repository.dart';
 import 'package:wepseed/data/repositories/scene_repository.dart';
 import 'package:wepseed/data/rss/feed_identity.dart';
 
-void main() {
-  test(
-    'v9 feeds/articles migrate without changing IDs, state, body or URL',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'wepseed-schema-v10-',
-      );
-      final file = File('${directory.path}/fixture.sqlite');
-      final db = AppDatabase(
-        NativeDatabase(
-          file,
-          setup: (db) {
-            // Exact v9 columns for the affected tables and a populated legacy row.
-            db.execute('''
+AppDatabase legacy(File file, {bool orphan = false}) => AppDatabase(
+  NativeDatabase(
+    file,
+    setup: (db) {
+      // Exact v9 columns for the affected tables and a populated legacy row.
+      db.execute('''
         CREATE TABLE feeds(
           id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL,
           url TEXT NOT NULL UNIQUE, site_url TEXT, icon_url TEXT,
@@ -58,9 +50,81 @@ void main() {
         PRAGMA user_version = 9;
         PRAGMA foreign_keys = ON;
       ''');
+      if (orphan) {
+        db.execute(
+          "PRAGMA foreign_keys=OFF; UPDATE articles SET feed_id='missing'; PRAGMA foreign_keys=ON;",
+        );
+      }
+    },
+  ),
+);
+
+void main() {
+  test(
+    'failed v9 integrity check rolls back schema and rows before retry',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('wepseed-v9-');
+      final file = File('${dir.path}/legacy.db');
+      addTearDown(() => dir.delete(recursive: true));
+      final failed = legacy(file, orphan: true);
+      try {
+        await expectLater(
+          failed.select(failed.feeds).get(),
+          throwsA(
+            predicate((e) => e.toString().contains('integrity check failed')),
+          ),
+        );
+      } finally {
+        await failed.close();
+      }
+      final retry = AppDatabase(
+        NativeDatabase(
+          file,
+          setup: (raw) {
+            expect(raw.select('PRAGMA user_version').single.values.single, 9);
+            expect(
+              raw.select("SELECT name FROM sqlite_master WHERE name='plugins'"),
+              isEmpty,
+            );
+            expect(
+              raw.select('PRAGMA table_info(feeds)').map((r) => r['name']),
+              isNot(contains('identity_key')),
+            );
+            expect(
+              raw.select('SELECT guid FROM articles').single['guid'],
+              'guid/1',
+            );
+            raw.execute("UPDATE articles SET feed_id='f_keep'");
           },
         ),
       );
+      addTearDown(retry.close);
+      expect(
+        (await retry.select(retry.articles).getSingle()).isBookmarked,
+        isTrue,
+      );
+      expect((await retry.select(retry.feeds).getSingle()).isPaused, isTrue);
+      expect(
+        await retry.customSelect('PRAGMA foreign_key_check').get(),
+        isEmpty,
+      );
+      expect(
+        (await retry.customSelect("PRAGMA index_list('articles')").get()).map(
+          (r) => r.read<String>('name'),
+        ),
+        contains('articles_feed_published'),
+      );
+    },
+  );
+
+  test(
+    'v9 feeds/articles migrate without changing IDs, state, body or URL',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'wepseed-schema-v10-',
+      );
+      final file = File('${directory.path}/fixture.sqlite');
+      final db = legacy(file);
       addTearDown(() async {
         await db.close();
         await directory.delete(recursive: true);

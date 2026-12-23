@@ -214,12 +214,16 @@ void main() {
 
   group('plugin pipeline', () {
     late AppDatabase db;
+    late File file;
     late FixtureTransport transport;
     late DriftFeedRepository repo;
     late PluginManifest manifest;
     late DateTime now;
     setUp(() async {
-      db = AppDatabase(NativeDatabase.memory());
+      final dir = await Directory.systemTemp.createTemp('wepseed-pipeline');
+
+      file = File('${dir.path}/pipeline.db');
+      db = AppDatabase(NativeDatabase(file));
       transport = FixtureTransport(db);
       now = DateTime.utc(2026, 12, 23, 1);
       repo = DriftFeedRepository(
@@ -243,6 +247,71 @@ void main() {
     tearDown(() async {
       repo.dispose();
       await db.close();
+      await file.parent.delete(recursive: true);
+    });
+    test('offline reopen, cache purge and history resume after refresh', () async {
+      const first =
+          '{"items":[{"id":"g1","title":"A","link":"https://example.org/p/1","summary":"S"}]}';
+      transport.response = (_) => first;
+      final id = await repo.addPluginFeed(
+        await repo.previewPlugin(manifest, {}),
+      );
+      final article = await db.select(db.articles).getSingle();
+      await db
+          .update(db.articles)
+          .write(
+            const ArticlesCompanion(
+              isRead: Value(true),
+              isBookmarked: Value(true),
+            ),
+          );
+      transport.response = (_) => '{"body":"cached"}';
+      await repo.loadDetail(article.id);
+      transport.response = (_) =>
+          '{"items":[{"id":"g2","title":"B","link":"https://example.org/p/2"}]}';
+      expect(await repo.loadMoreHistory(id), 1);
+      repo.dispose();
+      await db.close();
+      db = AppDatabase(NativeDatabase(file));
+      transport = FixtureTransport(db)
+        ..response = (_) =>
+            throw const PluginFailure(PluginFailureKind.offline, 'offline');
+      repo = DriftFeedRepository(
+        db,
+        pluginTransport: transport,
+        clock: () => now,
+      );
+      Future<ArticleRow> read() => (db.select(
+        db.articles,
+      )..where((a) => a.id.equals(article.id))).getSingle();
+      await repo.loadDetail(article.id);
+      final cached = await read();
+      expect(cached.contentText, 'cached');
+      await repo.clearDetailCache();
+      expect(transport.calls, isEmpty);
+      await expectLater(
+        repo.loadDetail(article.id),
+        throwsA(isA<PluginFailure>()),
+      );
+      final cleared = await read();
+      expect(cleared.contentText, '');
+      expect(
+        [
+          cleared.title,
+          cleared.summary,
+          cleared.link,
+          cleared.publishedAt,
+          cleared.isRead,
+          cleared.isBookmarked,
+        ],
+        ['A', 'S', article.link, article.publishedAt, true, true],
+      );
+      expect(await db.select(db.articles).get(), hasLength(2));
+      transport.response = (_) => first;
+      await repo.refreshFeed(id);
+      expect(transport.calls.last.queryParameters['page'], '1');
+      await repo.loadMoreHistory(id);
+      expect(transport.calls.last.queryParameters['page'], '3');
     });
     test(
       'preview reused, identity stable, detail lazy/cache, refresh preserves state/date',

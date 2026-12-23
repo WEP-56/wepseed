@@ -193,34 +193,59 @@ Future<String?> _textEntry(
   String hint, {
   String initial = '',
   int lines = 1,
-}) async {
-  final controller = TextEditingController(text: initial);
-  try {
-    return await _panel<String>(
-      context,
-      _PanelBody(
-        title,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: lines,
-              decoration: InputDecoration(hintText: hint),
-            ),
-            const SizedBox(height: 16),
-            _Action('继续', () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) Navigator.pop(context, value);
-            }),
-          ],
-        ),
-      ),
-    );
-  } finally {
-    controller.dispose();
+}) => _panel<String>(
+  context,
+  _TextEntryPanel(title: title, hint: hint, initial: initial, lines: lines),
+);
+
+class _TextEntryPanel extends StatefulWidget {
+  const _TextEntryPanel({
+    required this.title,
+    required this.hint,
+    required this.initial,
+    required this.lines,
+  });
+
+  final String title;
+  final String hint;
+  final String initial;
+  final int lines;
+
+  @override
+  State<_TextEntryPanel> createState() => _TextEntryPanelState();
+}
+
+class _TextEntryPanelState extends State<_TextEntryPanel> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => _PanelBody(
+    widget.title,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLines: widget.lines,
+          decoration: InputDecoration(hintText: widget.hint),
+        ),
+        const SizedBox(height: 16),
+        _Action('继续', () {
+          final value = _controller.text.trim();
+          if (value.isNotEmpty) Navigator.pop(context, value);
+        }),
+      ],
+    ),
+  );
 }
 
 Future<String?> _readFile() async {

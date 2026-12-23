@@ -94,6 +94,31 @@ void main() {
         );
         await tester.tap(find.text('open'));
         await tester.pumpAndSettle();
+        for (final submit in [false, true]) {
+          await tester.tap(find.text('粘贴 JSON'));
+          await tester.pumpAndSettle();
+          expect(find.text('粘贴插件'), findsOneWidget);
+          await tester.enterText(find.byType(TextField).last, _manifest);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+          await tester.pumpAndSettle();
+          final action = submit
+              ? find.text('继续').last
+              : find.byTooltip('关闭').last;
+          await tester.ensureVisible(action);
+          await tester.pumpAndSettle();
+          await tester.tap(action);
+          await tester.pump();
+          tester.view.resetViewInsets();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          if (submit) {
+            expect(find.text('访问来源'), findsOneWidget);
+            await tester.tap(find.byTooltip('关闭').last);
+            await tester.pumpAndSettle();
+          }
+          expect(registry.downloads, 0);
+          expect(registry.installs, 0);
+        }
         await tester.tap(find.text('继续'));
         await tester.pumpAndSettle();
         expect(registry.downloads, 1);

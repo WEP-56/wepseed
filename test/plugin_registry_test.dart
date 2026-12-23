@@ -80,6 +80,67 @@ void main() {
     registry = PluginRegistry(db, transport: transport);
   });
   tearDown(() => db.close());
+  test('failed and unchanged downloads preserve the active manifest', () async {
+    final original = PluginManifest.parse(manifest('1.9.0'));
+    await registry.install(
+      original,
+      sourceType: 'link',
+      updateUrl: Uri.parse('https://publisher.org/plugin.json'),
+      etag: '"old"',
+    );
+    transport.notModified = true;
+    expect(await registry.check(original.id), PluginUpdateResult.unchanged);
+    expect(transport.requests.single, '"old"');
+    transport.notModified = false;
+    for (final body in [
+      '<html>missing file</html>',
+      manifest('1.8.0'),
+      manifest('2.0.0').replaceFirst(original.id, 'org.example.imposter'),
+    ]) {
+      transport.body = body;
+      await expectLater(registry.check(original.id), throwsFormatException);
+      expect(
+        (await registry.plugin(original.id))!.manifestJson,
+        original.rawJson,
+      );
+    }
+    transport.beforeReturn = () async => throw StateError('connection lost');
+    await expectLater(registry.check(original.id), throwsStateError);
+    expect(
+      (await registry.plugin(original.id))!.manifestJson,
+      original.rawJson,
+    );
+  });
+
+  test(
+    'activation transaction failure keeps old version and permits retry',
+    () async {
+      final original = PluginManifest.parse(manifest('1.9.0'));
+      await registry.install(
+        original,
+        sourceType: 'link',
+        updateUrl: Uri.parse('https://publisher.org/plugin.json'),
+      );
+      await db.customStatement(
+        "CREATE TRIGGER fail_activation BEFORE UPDATE OF version ON plugins "
+        "WHEN NEW.version='1.10.0' BEGIN SELECT RAISE(ABORT,'simulated interruption'); END",
+      );
+      transport.body = manifest('1.10.0');
+      await expectLater(registry.check(original.id), throwsA(anything));
+      expect(
+        (await registry.plugin(original.id))!.manifestJson,
+        original.rawJson,
+      );
+      await db.customStatement('DROP TRIGGER fail_activation');
+      expect(await registry.check(original.id), PluginUpdateResult.updated);
+      await registry.rollback(original.id);
+      expect(
+        (await registry.plugin(original.id))!.manifestJson,
+        original.rawJson,
+      );
+    },
+  );
+
   test(
     'manual install; update compatibility, authorization and rollback keep identity',
     () async {
