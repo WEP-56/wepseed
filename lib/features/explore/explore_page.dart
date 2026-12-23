@@ -6,7 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
 import '../../data/rsshub/radar_models.dart';
 import '../../data/rsshub/radar_probe.dart';
-import '../../providers/feed_providers.dart';
+import '../sources/source_panels.dart';
 import '../../providers/radar_providers.dart';
 
 /// Horizontal guided radar: 实例 → 来源 → 参数 → 完成.
@@ -71,11 +71,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           : draft.customInstanceUrl.trim();
       if (u.isEmpty) return '';
       final withScheme = u.startsWith('http') ? u : 'https://$u';
-      return RadarInstance(
-        id: 'custom',
-        url: withScheme,
-        label: '自定义',
-      ).origin;
+      return RadarInstance(id: 'custom', url: withScheme, label: '自定义').origin;
     }
     for (final ins in catalog.instances) {
       if (ins.id == draft.instanceId) return ins.origin;
@@ -179,7 +175,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     }
     setState(() => _adding = true);
     try {
-      await ref.read(feedActionsProvider).addFeed(url);
+      final added = await showAddSource(context, ref, initialUrl: url);
+      if (added != true || !mounted) return;
       await ref.read(radarDraftProvider.notifier).persistNow();
       if (!mounted) return;
       showAppToast('已添加订阅', context: context);
@@ -281,7 +278,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                           final s = filtered[i];
                           return _SheetTile(
                             title: s.name,
-                            subtitle: s.namespace +
+                            subtitle:
+                                s.namespace +
                                 (s.blurb == null || s.blurb!.isEmpty
                                     ? ''
                                     : ' · ${s.blurb}'),
@@ -303,18 +301,15 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     if (selected == null || !mounted) return;
     HapticFeedback.selectionClick();
     final source = _sourceOf(catalog, selected);
-    final firstPath =
-        source != null && source.routes.isNotEmpty ? source.routes.first.path : '';
+    final firstPath = source != null && source.routes.isNotEmpty
+        ? source.routes.first.path
+        : '';
     for (final c in _paramControllers.values) {
       c.dispose();
     }
     _paramControllers.clear();
     _patch(
-      (d) => d.copyWith(
-        namespace: selected,
-        routePath: firstPath,
-        params: {},
-      ),
+      (d) => d.copyWith(namespace: selected, routePath: firstPath, params: {}),
     );
     setState(() {
       _probeMessage = null;
@@ -344,7 +339,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 for (final r in source.routes)
                   _SheetTile(
                     title: r.name,
-                    subtitle: r.path +
+                    subtitle:
+                        r.path +
                         (r.requireConfig ? ' · 可能需配置' : '') +
                         (r.antiCrawler ? ' · 反爬' : ''),
                     selected: current?.path == r.path,
@@ -394,10 +390,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final top = MediaQuery.paddingOf(context).top;
     final catalogAsync = ref.watch(radarCatalogProvider);
     final draft = ref.watch(radarDraftProvider);
-    final tertiary =
-        isDark ? AppColors.textTertiaryDark : AppColors.textTertiaryLight;
-    final secondary =
-        isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
+    final tertiary = isDark
+        ? AppColors.textTertiaryDark
+        : AppColors.textTertiaryLight;
+    final secondary = isDark
+        ? AppColors.textSecondaryDark
+        : AppColors.textSecondaryLight;
 
     return catalogAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -405,7 +403,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
       data: (catalog) {
         _hydrate(draft);
         final source = _sourceOf(catalog, draft.namespace);
-        final route = _routeOf(source, draft.routePath) ??
+        final route =
+            _routeOf(source, draft.routePath) ??
             (source != null && source.routes.isNotEmpty
                 ? source.routes.first
                 : null);
@@ -432,7 +431,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                   const SizedBox(height: 4),
                   Text(
                     'RSSHub 雷达 · 一步一步订阅',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: tertiary),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tertiary,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   _StepRail(
@@ -514,17 +515,15 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
               total: _steps.length,
               canNext: canNext,
               busy: _probing || _adding,
-              onBack: _step == 0
-                  ? null
-                  : () => setState(() => _step -= 1),
+              onBack: _step == 0 ? null : () => setState(() => _step -= 1),
               onNext: _step >= _steps.length - 1
                   ? null
                   : (canNext
-                      ? () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _step += 1);
-                        }
-                      : null),
+                        ? () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _step += 1);
+                          }
+                        : null),
               nextLabel: _step == 2 ? '生成地址' : '下一步',
             ),
           ],
@@ -564,8 +563,8 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           label: '当前实例',
           value: draft.instanceId == 'custom'
               ? (draft.customInstanceUrl.isEmpty
-                  ? '自定义（未填写）'
-                  : draft.customInstanceUrl)
+                    ? '自定义（未填写）'
+                    : draft.customInstanceUrl)
               : (instance?.label ?? draft.instanceId),
           hint: instance?.url.replaceFirst(RegExp(r'https?://'), ''),
           onTap: () => _pickInstance(catalog, draft),
@@ -763,8 +762,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                     border: const OutlineInputBorder(),
                     isDense: true,
                     labelText: key + (spec.required ? ' *' : ''),
-                    helperText:
-                        spec.description.isEmpty ? null : spec.description,
+                    helperText: spec.description.isEmpty
+                        ? null
+                        : spec.description,
                     hintText: spec.defaultValue,
                   ),
                   onChanged: (v) {
@@ -809,9 +809,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
         _SummaryCard(
           isDark: isDark,
           lines: [
-            ('实例', draft.instanceId == 'custom'
-                ? draft.customInstanceUrl
-                : draft.instanceId),
+            (
+              '实例',
+              draft.instanceId == 'custom'
+                  ? draft.customInstanceUrl
+                  : draft.instanceId,
+            ),
             ('来源', source?.name ?? '—'),
             ('路由', route?.name ?? '—'),
           ],
@@ -955,8 +958,9 @@ class _StepRail extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final active = isDark ? AppColors.white : AppColors.black;
-    final idle =
-        isDark ? AppColors.textTertiaryDark : AppColors.textTertiaryLight;
+    final idle = isDark
+        ? AppColors.textTertiaryDark
+        : AppColors.textTertiaryLight;
 
     return Row(
       children: [
@@ -983,9 +987,7 @@ class _StepRail extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: i <= current
-                        ? active
-                        : Colors.transparent,
+                    color: i <= current ? active : Colors.transparent,
                     border: Border.all(
                       color: i <= current ? active : idle,
                       width: 1.2,
@@ -1007,8 +1009,9 @@ class _StepRail extends StatelessWidget {
                   labels[i],
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: i == current ? active : idle,
-                    fontWeight:
-                        i == current ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: i == current
+                        ? FontWeight.w600
+                        : FontWeight.w400,
                   ),
                 ),
               ],
@@ -1173,8 +1176,8 @@ class _BottomBar extends StatelessWidget {
                 foregroundColor: isDark ? AppColors.black : AppColors.white,
                 disabledBackgroundColor:
                     (isDark ? AppColors.white : AppColors.black).withValues(
-                  alpha: 0.2,
-                ),
+                      alpha: 0.2,
+                    ),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

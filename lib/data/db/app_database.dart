@@ -22,18 +22,25 @@ part 'app_database.g.dart';
     Comments,
     CommentJobs,
     CommentJobItems,
+    Plugins,
+    PluginIndexes,
+    Scenes,
+    SceneFeeds,
+    SceneSettings,
+    SyncedArticleReads,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createV10Support();
       await _seedDefaults();
     },
     onUpgrade: (m, from, to) async {
@@ -78,8 +85,105 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(feeds, feeds.consecutiveFailures);
         await m.addColumn(feeds, feeds.avgLatencyMs);
       }
+      if (from < 10) {
+        // Drift reconstructs just the feeds table to remove the old url UNIQUE
+        // constraint, preserving feed ids and every existing field.
+        final fk = (await customSelect(
+          'PRAGMA foreign_keys',
+        ).getSingle()).read<bool>('foreign_keys');
+        if (fk) await customStatement('PRAGMA foreign_keys = OFF');
+        try {
+          await transaction(() async {
+            await m.alterTable(
+              TableMigration(
+                feeds,
+                newColumns: [
+                  feeds.kind,
+                  feeds.identityKey,
+                  feeds.pluginId,
+                  feeds.paramsJson,
+                  feeds.runStatus,
+                  feeds.historyPage,
+                  feeds.historyExhausted,
+                ],
+                columnTransformer: {
+                  feeds.identityKey: const CustomExpression<String>(
+                    "'standard:' || url",
+                  ),
+                },
+              ),
+            );
+            await m.addColumn(articles, articles.bodyOrigin);
+            await m.addColumn(appSettingsRows, appSettingsRows.autoRefresh);
+            await m.createTable(plugins);
+            await m.createTable(pluginIndexes);
+            await m.createTable(scenes);
+            await m.createTable(sceneFeeds);
+            await m.createTable(sceneSettings);
+            await m.createTable(syncedArticleReads);
+            await _createV10Support();
+            if ((await customSelect(
+              'PRAGMA foreign_key_check(articles)',
+            ).get()).isNotEmpty) {
+              throw StateError(
+                'Article/feed integrity check failed; migration rolled back.',
+              );
+            }
+          });
+        } finally {
+          if (fk) await customStatement('PRAGMA foreign_keys = ON');
+        }
+      }
     },
   );
+
+  Future<void> _createV10Support() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS articles_recent ON articles(published_at DESC, id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS articles_feed_published ON articles(feed_id, published_at DESC)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS scene_feeds_by_feed ON scene_feeds(feed_id, scene_id)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS feeds_by_plugin ON feeds(plugin_id)',
+    );
+    // Store persistent scheduler deadlines in Unix milliseconds, independently
+    // of Drift DateTime's seconds representation.
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS plugin_hosts(host TEXT PRIMARY KEY, next_allowed_at INTEGER NOT NULL DEFAULT 0, cooldown_until INTEGER NOT NULL DEFAULT 0, failure_count INTEGER NOT NULL DEFAULT 0, reason TEXT)',
+    );
+    await customStatement(
+      'CREATE TABLE IF NOT EXISTS plugin_leases(id TEXT PRIMARY KEY, host TEXT NOT NULL, mode TEXT NOT NULL, expires_at INTEGER NOT NULL, task_key TEXT NOT NULL)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS plugin_leases_by_host ON plugin_leases(host)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS plugin_leases_by_task ON plugin_leases(task_key)',
+    );
+    // Older writers omit the new key. Normalize standard subscriptions at
+    // insertion; uniqueness applies to the resulting identity, not the URL.
+    await customStatement(
+      "CREATE TRIGGER IF NOT EXISTS standard_feed_identity AFTER INSERT ON feeds WHEN NEW.kind = 'standard' AND NEW.identity_key = '' BEGIN UPDATE feeds SET identity_key = 'standard:' || NEW.url WHERE id = NEW.id; END",
+    );
+    await customStatement(
+      "CREATE TRIGGER IF NOT EXISTS require_plugin_identity BEFORE INSERT ON feeds WHEN NEW.kind = 'plugin' AND (NEW.identity_key = '' OR NEW.plugin_id IS NULL) BEGIN SELECT RAISE(ABORT, 'Plugin identity required'); END",
+    );
+    // The legacy database does not enable SQLite foreign keys by default.
+    // Keep membership integrity even on those connections.
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS scene_membership_guard BEFORE INSERT ON scene_feeds WHEN NOT EXISTS (SELECT 1 FROM scenes WHERE id=NEW.scene_id) OR NOT EXISTS (SELECT 1 FROM feeds WHERE id=NEW.feed_id) BEGIN SELECT RAISE(ABORT, \'Missing scene or feed\'); END',
+    );
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS scene_membership_delete AFTER DELETE ON scenes BEGIN DELETE FROM scene_feeds WHERE scene_id=OLD.id; END',
+    );
+    await customStatement(
+      'CREATE TRIGGER IF NOT EXISTS feed_membership_delete AFTER DELETE ON feeds BEGIN DELETE FROM scene_feeds WHERE feed_id=OLD.id; END',
+    );
+  }
 
   Future<void> _seedDefaults() async {
     final now = DateTime.now();

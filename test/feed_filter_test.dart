@@ -99,4 +99,59 @@ void main() {
     expect(a, b);
     expect(a.hashCode, b.hashCode);
   });
+  test(
+    'expanded filters apply group intersections and local civil day limits',
+    () {
+      final filtered = applyFeedFilter(
+        articles,
+        filter: const FeedFilter(
+          timeRange: FeedTimeRange.last7Days,
+          readRange: FeedReadRange.read,
+          onlyBookmarked: true,
+          mediaTypes: {ArticleMediaType.blog, ArticleMediaType.video},
+          sourceKinds: {'standard'},
+          feedIds: {'a', 'b'},
+        ),
+        readIds: {'t1', 'y1', 't2'},
+        bookmarkedIds: {'y1', 'y2'},
+        now: now,
+      );
+      expect(filtered.map((a) => a.id), ['y1']);
+      expect(
+        applyFeedFilter(
+          articles,
+          filter: const FeedFilter(restrictFeedIds: true),
+          readIds: const {},
+          now: now,
+        ),
+        isEmpty,
+      );
+      expect(const FeedFilter(restrictFeedIds: true).activeCount, 1);
+      expect(const FeedFilter(restrictFeedIds: true).limitsRefresh, isFalse);
+    },
+  );
+
+  test(
+    'new preferences round trip including explicit empty and legacy JSON',
+    () {
+      const filter = FeedFilter(
+        timeRange: FeedTimeRange.last30Days,
+        readRange: FeedReadRange.read,
+        onlyBookmarked: true,
+        restrictFeedIds: true,
+        mediaTypes: {ArticleMediaType.audio, ArticleMediaType.video},
+        sourceKinds: {'plugin'},
+      );
+      expect(FeedFilter.fromJson(filter.toJson()), filter);
+      final legacy = FeedFilter.fromJson({
+        'onlyToday': true,
+        'onlyUnread': true,
+        'feedIds': ['a'],
+      });
+      expect(legacy.timeRange, FeedTimeRange.today);
+      expect(legacy.readRange, FeedReadRange.unread);
+      expect(legacy.restrictFeedIds, isTrue);
+      expect(legacy.feedIds, {'a'});
+    },
+  );
 }

@@ -22,6 +22,7 @@ import '../../widgets/liquid_glass.dart';
 import '../media/media_llm_chat.dart';
 import '../media/media_player_widgets.dart';
 import 'article_body.dart';
+import '../sources/source_panels.dart';
 import 'article_toc.dart';
 import 'comment_sheet.dart';
 
@@ -52,11 +53,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   bool _chromeVisible = true;
   double _lastScrollPixels = 0;
   String? _tocArticleId;
+  String? _tocHtml;
+  bool _detailLoading = false;
+  String? _detailError;
+
   List<ScrubEntry> _tocEntries = const [];
 
   void _syncToc(Article article) {
-    if (_tocArticleId == article.id) return;
+    if (_tocArticleId == article.id && _tocHtml == article.contentHtml) return;
     _tocArticleId = article.id;
+    _tocHtml = article.contentHtml;
     _tocEntries = scrubEntriesFromHeadings(
       extractHeadingMeta(article.contentHtml),
     );
@@ -84,8 +90,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   }
 
   bool _onScrollNotification(ScrollNotification notification) {
-    if (notification.depth != 0 ||
-        notification.metrics.axis != Axis.vertical) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
       return false;
     }
     final pixels = notification.metrics.pixels;
@@ -114,6 +119,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   @override
   void initState() {
     super.initState();
+    retainSourceArticle(widget.articleId);
     _dwellTimer = Timer(_dwellThreshold, _tryLogDwell);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -122,6 +128,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
           .read(articleRepositoryProvider)
           .get(widget.articleId);
       if (!mounted || article == null) return;
+      if (article.source.kind == 'plugin') await _fetchPluginDetail();
+      if (!mounted) return;
       if (article.mediaType == ArticleMediaType.blog) {
         ref
             .read(commentControllerProvider)
@@ -135,10 +143,27 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
 
   @override
   void dispose() {
+    releaseSourceArticle(widget.articleId);
     _dwellTimer?.cancel();
     _hushTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchPluginDetail() async {
+    if (_detailLoading || !mounted) return;
+    setState(() {
+      _detailLoading = true;
+      _detailError = null;
+    });
+    try {
+      await loadSourceDetail(ref, widget.articleId);
+      if (mounted) ref.invalidate(articleByIdProvider(widget.articleId));
+    } catch (e) {
+      if (mounted) setState(() => _detailError = e.toString());
+    } finally {
+      if (mounted) setState(() => _detailLoading = false);
+    }
   }
 
   Future<void> _tryLogDwell() async {
@@ -180,11 +205,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     final url = article.link?.trim().isNotEmpty == true
         ? article.link
         : article.source.siteUrl;
-    final ok = await openUrl(
-      url,
-      context: context,
-      title: article.title,
-    );
+    final ok = await openUrl(url, context: context, title: article.title);
     if (!ok && mounted) {
       showAppToast('没有可打开的原文链接', context: context);
     }
@@ -351,7 +372,9 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                   controller: _scrollController,
                   physics: const BouncingScrollPhysics(),
                   slivers: [
-                    if (article.mediaType == ArticleMediaType.video)
+                    if (article.mediaType == ArticleMediaType.video &&
+                        (article.source.kind != 'plugin' ||
+                            article.hasPlayableMedia))
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(12, top + 58, 12, 10),
@@ -362,10 +385,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                         ),
                       )
                     else if (article.hasImage)
-                      _CoverSliver(
-                        article: article,
-                        paperColor: paperColor,
-                      )
+                      _CoverSliver(article: article, paperColor: paperColor)
                     else
                       SliverToBoxAdapter(child: SizedBox(height: top + 60)),
                     SliverToBoxAdapter(
@@ -422,7 +442,9 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                                 ),
                               ),
                             ],
-                            if (article.mediaType == ArticleMediaType.audio) ...[
+                            if (article.mediaType == ArticleMediaType.audio &&
+                                (article.source.kind != 'plugin' ||
+                                    article.hasPlayableMedia)) ...[
                               const SizedBox(height: 20),
                               DetailMediaPlayer(
                                 article: article,
@@ -430,6 +452,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                                     _openMediaExternal(article),
                               ),
                             ],
+
                             if (article.tags.isNotEmpty) ...[
                               const SizedBox(height: 16),
                               Wrap(
@@ -471,6 +494,31 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                                   : AppColors.dividerLight,
                             ),
                             const SizedBox(height: 24),
+                            if (article.source.kind == 'plugin' &&
+                                article.isMedia &&
+                                !article.hasPlayableMedia)
+                              TextButton(
+                                onPressed: () => _openMediaExternal(article),
+                                child: const Text('打开媒体原文'),
+                              ),
+                            if (_detailLoading)
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Text('读取正文…'),
+                              ),
+                            if (_detailError != null) ...[
+                              Text(
+                                _detailError!,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: _fetchPluginDetail,
+                                  child: const Text('重试正文'),
+                                ),
+                              ),
+                            ],
                             ArticleBody(
                               article: article,
                               tocEntries: _tocEntries,
@@ -574,7 +622,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                               icon: article.mediaType == ArticleMediaType.blog
                                   ? Icons.mode_comment_outlined
                                   : Icons.auto_awesome_rounded,
-                              tooltip: article.mediaType == ArticleMediaType.blog
+                              tooltip:
+                                  article.mediaType == ArticleMediaType.blog
                                   ? '网友评论'
                                   : '一起聊',
                               overCover: overCover,
@@ -751,6 +800,7 @@ class _CoverSliver extends StatelessWidget {
               aspectRatio: article.imageAspect.clamp(0.7, 1.6),
               child: AppNetworkImage(
                 url: article.imageUrl!,
+                source: article.source,
                 fit: BoxFit.cover,
                 width: double.infinity,
               ),
@@ -834,9 +884,7 @@ class _TopBarIconButtonState extends State<_TopBarIconButton> {
     final baseInk = widget.overCover
         ? Colors.white
         : (isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight);
-    final restAlpha = widget.overCover
-        ? 0.92
-        : (widget.active ? 0.96 : 0.76);
+    final restAlpha = widget.overCover ? 0.92 : (widget.active ? 0.96 : 0.76);
     final alpha = _pressed ? 0.42 : (_hovered ? 1.0 : restAlpha);
 
     return Tooltip(

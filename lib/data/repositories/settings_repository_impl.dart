@@ -75,6 +75,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         fontScale: Value(settings.fontScale),
         refreshMinutes: Value(settings.refreshMinutes),
         wifiOnly: Value(settings.wifiOnly),
+        autoRefresh: Value(settings.autoRefresh),
         notificationsEnabled: Value(settings.notificationsEnabled),
         useMockFeed: Value(settings.useMockFeed),
         commentTrigger: Value(commentTriggerToDb(settings.commentTrigger)),
@@ -122,6 +123,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       fontScale: row.fontScale,
       refreshMinutes: row.refreshMinutes,
       wifiOnly: row.wifiOnly,
+      autoRefresh: row.autoRefresh,
       notificationsEnabled: row.notificationsEnabled,
       useMockFeed: row.useMockFeed,
       commentTrigger: commentTriggerFromDb(row.commentTrigger),
@@ -143,37 +145,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
   };
 }
 
-String feedFilterToDb(FeedFilter filter) {
-  final ids = filter.feedIds.toList()..sort();
-  return jsonEncode({
-    'onlyToday': filter.onlyToday,
-    'onlyUnread': filter.onlyUnread,
-    'feedIds': ids,
-  });
-}
+String feedFilterToDb(FeedFilter filter) => jsonEncode(filter.toJson());
 
 FeedFilter feedFilterFromDb(String raw) {
-  if (raw.trim().isEmpty || raw.trim() == '{}') {
-    return const FeedFilter();
-  }
   try {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) return const FeedFilter();
-    final map = Map<String, dynamic>.from(decoded);
-    final onlyToday = map['onlyToday'] == true;
-    final onlyUnread = map['onlyUnread'] == true;
-    final rawIds = map['feedIds'];
-    final ids = <String>{};
-    if (rawIds is List) {
-      for (final id in rawIds) {
-        if (id is String && id.isNotEmpty) ids.add(id);
-      }
-    }
-    return FeedFilter(
-      onlyToday: onlyToday,
-      onlyUnread: onlyUnread,
-      feedIds: ids,
-    );
+    return FeedFilter.fromJson(Map<String, dynamic>.from(decoded));
   } catch (_) {
     return const FeedFilter();
   }

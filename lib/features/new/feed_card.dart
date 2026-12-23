@@ -72,6 +72,7 @@ class _ImageCard extends StatelessWidget {
                   tag: 'cover-${article.id}',
                   child: AppNetworkImage(
                     url: article.imageUrl!,
+                    source: article.source,
                     fit: BoxFit.cover,
                   ),
                 ),

@@ -50,7 +50,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          articleByIdProvider(a.id).overrideWith((ref) async => a),
+          articleByIdProvider(a.id).overrideWith((ref) => Stream.value(a)),
           mediaSessionProvider.overrideWith(_Idle.new),
           mediaChatControllerProvider.overrideWithValue(_Chat()),
           mediaChatMessagesProvider(

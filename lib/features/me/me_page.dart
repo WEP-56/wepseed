@@ -12,7 +12,6 @@ import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
 import '../../desktop/desk_state.dart';
 import '../../providers/article_providers.dart';
-import '../../providers/feed_providers.dart';
 import '../../providers/me_providers.dart';
 import '../../providers/netizen_providers.dart';
 import '../../providers/settings_provider.dart';
@@ -212,18 +211,18 @@ class _MePageState extends ConsumerState<MePage> {
     final netizenCount = (ref.watch(netizensProvider).value ?? const [])
         .where((n) => n.isEnabled)
         .length;
-    final bookmarks = ref.watch(bookmarkedIdsProvider).value?.length ?? 0;
-    final readCount = ref.watch(readIdsProvider).value?.length ?? 0;
-    final articles = ref.watch(articlesProvider).value ?? const <Article>[];
-    final feedCount = (ref.watch(feedsProvider).value ?? const []).length;
-    final hasMedia = articles.any((a) => a.isMedia);
+    final stats = ref.watch(libraryStatsProvider).value;
+    final bookmarks = stats?.bookmarkCount ?? 0;
+    final readCount = stats?.readCount ?? 0;
+    final feedCount = stats?.feedCount ?? 0;
+    final hasMedia = stats?.hasMedia ?? false;
     final grouped = _groupByDay(events);
 
     _schedulePassiveEvaluation(
       isDark: isDark,
       readCount: readCount,
       bookmarkCount: bookmarks,
-      totalArticles: articles.length,
+      totalArticles: stats?.articleCount ?? 0,
       feedCount: feedCount,
       hasMedia: hasMedia,
       trailEvents: events,

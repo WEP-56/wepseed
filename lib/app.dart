@@ -1,7 +1,10 @@
+import 'features/browser/plugin_browser.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:floating/floating.dart';
@@ -11,7 +14,10 @@ import 'core/background/background_refresh_service.dart';
 import 'core/background/notification_service.dart';
 import 'core/ui/app_toast.dart';
 import 'data/models/models.dart';
-import 'providers/feed_providers.dart';
+import 'providers/core_providers.dart';
+
+import 'data/repositories/drift_feed_repository.dart';
+import 'data/repositories/scene_repository.dart';
 import 'data/rss/rss_refresh_config.dart';
 import 'providers/comment_providers.dart';
 import 'providers/settings_provider.dart';
@@ -35,39 +41,105 @@ class WepseedApp extends ConsumerStatefulWidget {
   ConsumerState<WepseedApp> createState() => _WepseedAppState();
 }
 
-class _WepseedAppState extends ConsumerState<WepseedApp> {
+class _WepseedAppState extends ConsumerState<WepseedApp>
+    with WidgetsBindingObserver {
   Timer? _refreshTimer;
+  StreamSubscription<SceneScope>? _sceneSubscription;
+  SceneScope? _observedScope;
   int? _interval;
   bool _refreshing = false;
+  bool _refreshRequested = false;
+  bool _foreground = true;
 
-  void _scheduleDesktop(int minutes) {
-    if (!Platform.isWindows || minutes == _interval) return;
-    final initial = _interval == null;
-    _interval = minutes;
-    _refreshTimer?.cancel();
-    _refreshTimer = Timer.periodic(
-      Duration(minutes: minutes.clamp(1, 1440)),
-      (_) => _refreshDesktop(),
-    );
-    if (initial) scheduleMicrotask(_refreshDesktop);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
 
-  Future<void> _refreshDesktop() async {
-    if (!mounted || _refreshing) return;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!Platform.isAndroid && !Platform.isWindows) return;
+    _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) unawaited(_refreshScheduled());
+  }
+
+  void _scheduleRefresh(int minutes) {
+    if ((!Platform.isWindows && !Platform.isAndroid) || minutes == _interval) {
+      return;
+    }
+    _interval = minutes;
+    _refreshTimer?.cancel();
+
+    // The due planner determines exact hot/cold interval and jitter. A bounded
+    // heartbeat avoids waiting a second full refresh period after due time.
+    _refreshTimer = Timer.periodic(
+      Duration(minutes: minutes <= 0 ? 60 : minutes.clamp(1, 5)),
+      (_) => _refreshScheduled(),
+    );
+    if (ref.read(feedRepositoryProvider) is DriftFeedRepository) {
+      _sceneSubscription ??= SceneRepository(ref.read(databaseProvider))
+          .watchScope()
+          .listen(
+            (scope) {
+              final previous = _observedScope;
+              _observedScope = scope;
+              if (previous == null ||
+                  previous.id != scope.id ||
+                  !setEquals(previous.feedIds, scope.feedIds)) {
+                unawaited(_refreshScheduled());
+              }
+            },
+            onError: (Object error) {
+              debugPrint('Scene scope watch failed: ${error.runtimeType}');
+            },
+          );
+    }
+    scheduleMicrotask(_refreshScheduled);
+  }
+
+  Future<void> _refreshScheduled() async {
+    if (!mounted || (Platform.isAndroid && !_foreground)) return;
+    if (_refreshing) {
+      _refreshRequested = true;
+      return;
+    }
+    final settings = ref.read(settingsProvider).value;
+    if (settings == null) return;
+    final repo = ref.read(feedRepositoryProvider);
+    if (repo is! DriftFeedRepository) return;
     _refreshing = true;
     try {
-      await ref
-          .read(feedActionsProvider)
-          .refreshAll(mode: RssRefreshMode.background);
+      final unmetered =
+          settings.wifiOnly &&
+          Platform.isAndroid &&
+          await const MethodChannel(
+                'wepseed/plugin-browser',
+              ).invokeMethod<bool>('unmetered') ==
+              true;
+      if (!mounted) return;
+      await refreshScheduledSources(
+        ref.read(databaseProvider),
+        repo,
+        settings,
+        unmeteredConfirmed: unmetered,
+        mode: RssRefreshMode.background,
+      );
     } catch (error) {
-      debugPrint('Desktop refresh failed: ${error.runtimeType}');
+      debugPrint('Scheduled refresh failed: ${error.runtimeType}');
     } finally {
       _refreshing = false;
+      if (_refreshRequested && mounted) {
+        _refreshRequested = false;
+        scheduleMicrotask(_refreshScheduled);
+      }
     }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sceneSubscription?.cancel();
     _refreshTimer?.cancel();
     super.dispose();
   }
@@ -95,7 +167,7 @@ class _WepseedAppState extends ConsumerState<WepseedApp> {
       }
     });
     if (settingsAsync.hasValue) {
-      _scheduleDesktop(settings.refreshMinutes);
+      _scheduleRefresh(settings.refreshMinutes);
       _maybeRecoverCommentJobs();
     }
 
@@ -145,7 +217,9 @@ class _WepseedAppState extends ConsumerState<WepseedApp> {
       routerConfig: router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        final content = child ?? const SizedBox.shrink();
+        final content = PluginBrowserHost(
+          child: child ?? const SizedBox.shrink(),
+        );
         return MediaQuery(
           data: media.copyWith(
             textScaler: TextScaler.linear(settings.fontScale),

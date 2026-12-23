@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
@@ -11,6 +10,8 @@ import '../../providers/article_providers.dart';
 import '../../providers/feed_providers.dart';
 import '../../widgets/liquid_glass.dart';
 import 'feed_card.dart';
+import '../sources/source_panels.dart';
+import '../../providers/core_providers.dart';
 
 class SourceFeedPage extends ConsumerStatefulWidget {
   const SourceFeedPage({super.key, required this.sourceId});
@@ -41,98 +42,12 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
   }
 
   Future<void> _showManageSheet() async {
-    final source = ref.read(feedByIdProvider(widget.sourceId));
-    if (source == null) return;
-    final actions = ref.read(feedActionsProvider);
-
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.inkCard : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.borderLight,
-              width: 0.5,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.refresh_rounded),
-                title: const Text('刷新此源'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await _refresh();
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  source.isPaused
-                      ? Icons.play_arrow_rounded
-                      : Icons.pause_rounded,
-                ),
-                title: Text(source.isPaused ? '恢复更新' : '暂停更新'),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  await actions.setPaused(source.id, !source.isPaused);
-                },
-              ),
-              if (source.url != null)
-                ListTile(
-                  leading: const Icon(Icons.copy_rounded),
-                  title: const Text('复制 feed URL'),
-                  onTap: () async {
-                    await Clipboard.setData(ClipboardData(text: source.url!));
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    if (mounted) showAppToast('已复制', context: context);
-                  },
-                ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_outline_rounded,
-                  color: Colors.red.shade400,
-                ),
-                title: Text(
-                  '取消订阅',
-                  style: TextStyle(color: Colors.red.shade400),
-                ),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (dCtx) => AlertDialog(
-                      title: const Text('取消订阅？'),
-                      content: Text('将删除「${source.name}」及其全部文章。'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dCtx, false),
-                          child: const Text('取消'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dCtx, true),
-                          child: const Text('删除'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok == true) {
-                    await actions.removeFeed(source.id);
-                    if (mounted) closeDeskSheetOrPop(context, ref);
-                  }
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    await showSingleSourceMenu(context, ref, widget.sourceId);
+    if (!mounted) return;
+    final feed = await ref
+        .read(feedRepositoryProvider)
+        .getFeed(widget.sourceId);
+    if (feed == null && mounted) closeDeskSheetOrPop(context, ref);
   }
 
   @override
@@ -227,10 +142,12 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
               ),
             ),
             if (articles.isEmpty)
-              SliverFillRemaining(
-                hasScrollBody: false,
+              SliverToBoxAdapter(
                 child: Center(
-                  child: Text('暂无文章', style: theme.textTheme.bodyMedium),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text('暂无文章', style: theme.textTheme.bodyMedium),
+                  ),
                 ),
               )
             else
@@ -252,6 +169,9 @@ class _SourceFeedPageState extends ConsumerState<SourceFeedPage> {
                   },
                 ),
               ),
+            SliverToBoxAdapter(
+              child: LoadSourceHistory(feedId: widget.sourceId),
+            ),
           ],
         ),
       ),

@@ -20,6 +20,14 @@ class FeedSource {
     this.url,
     this.siteUrl,
     this.isPaused = false,
+    this.kind = 'standard',
+    this.identityKey,
+    this.pluginId,
+    this.paramsJson = '{}',
+    this.runStatus = 'ready',
+    this.historyPage = 1,
+    this.historyExhausted = false,
+    this.lastErrorMessage,
   });
 
   final String id;
@@ -28,11 +36,20 @@ class FeedSource {
   final String? url;
   final String? siteUrl;
   final bool isPaused;
+  final String kind;
+  final String? identityKey;
+  final String? pluginId;
+  final String paramsJson;
+  final String runStatus;
+  final int historyPage;
+  final bool historyExhausted;
+  final String? lastErrorMessage;
 }
 
 class Article {
   const Article({
     required this.id,
+    this.guid,
     required this.source,
     required this.title,
     required this.summary,
@@ -44,6 +61,9 @@ class Article {
     this.imageAspect = 1.0,
     this.featured = false,
     this.tags = const [],
+    this.isRead = false,
+    this.isBookmarked = false,
+    this.bodyOrigin = 'unknown',
     this.mediaType = ArticleMediaType.blog,
     this.enclosureUrl,
     this.enclosureMime,
@@ -52,6 +72,7 @@ class Article {
   });
 
   final String id;
+  final String? guid;
   final FeedSource source;
   final String title;
   final String summary;
@@ -67,6 +88,9 @@ class Article {
   final double imageAspect;
   final bool featured;
   final List<String> tags;
+  final bool isRead;
+  final bool isBookmarked;
+  final String bodyOrigin;
   final ArticleMediaType mediaType;
   final String? enclosureUrl;
   final String? enclosureMime;
@@ -340,54 +364,149 @@ class Comment {
   bool get isTopLevel => parentId == null;
 }
 
-/// New 页信息流筛选（本地持久化）。
-///
-/// - [onlyToday] / [onlyUnread] 可叠加
-/// - [feedIds] 非空 = 只看这些源；空 = 不限源
-/// - 刷新限刷只看 [feedIds]（今日/未看不缩刷新范围）
+/// Local display preferences. A selected but empty source group intentionally
+/// matches nothing. These options never participate in refresh scheduling.
+enum FeedTimeRange { all, today, last7Days, last30Days }
+
+enum FeedReadRange { all, unread, read }
+
 class FeedFilter {
   const FeedFilter({
-    this.onlyToday = false,
-    this.onlyUnread = false,
+    bool onlyToday = false,
+    bool onlyUnread = false,
+    FeedTimeRange? timeRange,
+    FeedReadRange? readRange,
+    this.onlyBookmarked = false,
+    this.mediaTypes = const {},
+    this.sourceKinds = const {},
     this.feedIds = const {},
-  });
+    bool? restrictFeedIds,
+  }) : timeRange =
+           timeRange ?? (onlyToday ? FeedTimeRange.today : FeedTimeRange.all),
+       readRange =
+           readRange ?? (onlyUnread ? FeedReadRange.unread : FeedReadRange.all),
+       _restrictFeedIds = restrictFeedIds;
 
-  final bool onlyToday;
-  final bool onlyUnread;
-
-  /// Empty means all sources.
+  final FeedTimeRange timeRange;
+  final FeedReadRange readRange;
+  final bool onlyBookmarked;
+  final Set<ArticleMediaType> mediaTypes;
+  final Set<String> sourceKinds;
   final Set<String> feedIds;
+  final bool? _restrictFeedIds;
 
-  bool get isDefault => !onlyToday && !onlyUnread && feedIds.isEmpty;
-
-  bool get limitsRefresh => feedIds.isNotEmpty;
+  bool get onlyToday => timeRange == FeedTimeRange.today;
+  bool get onlyUnread => readRange == FeedReadRange.unread;
+  bool get restrictFeedIds => _restrictFeedIds ?? feedIds.isNotEmpty;
+  bool get limitsRefresh => false;
+  int get activeCount =>
+      (timeRange != FeedTimeRange.all ? 1 : 0) +
+      (readRange != FeedReadRange.all ? 1 : 0) +
+      (onlyBookmarked ? 1 : 0) +
+      (mediaTypes.isNotEmpty ? 1 : 0) +
+      (sourceKinds.isNotEmpty ? 1 : 0) +
+      (restrictFeedIds ? 1 : 0);
+  bool get isDefault => activeCount == 0;
 
   FeedFilter copyWith({
     bool? onlyToday,
     bool? onlyUnread,
+    FeedTimeRange? timeRange,
+    FeedReadRange? readRange,
+    bool? onlyBookmarked,
+    Set<ArticleMediaType>? mediaTypes,
+    Set<String>? sourceKinds,
     Set<String>? feedIds,
-  }) {
+    bool? restrictFeedIds,
+  }) => FeedFilter(
+    timeRange:
+        timeRange ??
+        (onlyToday == null
+            ? this.timeRange
+            : (onlyToday ? FeedTimeRange.today : FeedTimeRange.all)),
+    readRange:
+        readRange ??
+        (onlyUnread == null
+            ? this.readRange
+            : (onlyUnread ? FeedReadRange.unread : FeedReadRange.all)),
+    onlyBookmarked: onlyBookmarked ?? this.onlyBookmarked,
+    mediaTypes: mediaTypes ?? this.mediaTypes,
+    sourceKinds: sourceKinds ?? this.sourceKinds,
+    feedIds: feedIds ?? this.feedIds,
+    restrictFeedIds:
+        restrictFeedIds ??
+        (feedIds == null ? this.restrictFeedIds : feedIds.isNotEmpty),
+  );
+
+  factory FeedFilter.fromJson(Map<String, dynamic> json) {
+    Set<String> strings(Object? value) => value is List
+        ? value.whereType<String>().where((s) => s.isNotEmpty).toSet()
+        : {};
+    final times = FeedTimeRange.values.where(
+      (v) => v.name == json['timeRange'],
+    );
+    final reads = FeedReadRange.values.where(
+      (v) => v.name == json['readRange'],
+    );
+    final media = strings(json['mediaTypes']);
     return FeedFilter(
-      onlyToday: onlyToday ?? this.onlyToday,
-      onlyUnread: onlyUnread ?? this.onlyUnread,
-      feedIds: feedIds ?? this.feedIds,
+      timeRange:
+          times.firstOrNull ??
+          (json['onlyToday'] == true ? FeedTimeRange.today : FeedTimeRange.all),
+      readRange:
+          reads.firstOrNull ??
+          (json['onlyUnread'] == true
+              ? FeedReadRange.unread
+              : FeedReadRange.all),
+      onlyBookmarked: json['onlyBookmarked'] == true,
+      mediaTypes: ArticleMediaType.values
+          .where((v) => media.contains(v.name))
+          .toSet(),
+      sourceKinds: strings(
+        json['sourceKinds'],
+      ).intersection({'standard', 'plugin'}),
+      feedIds: strings(json['feedIds']),
+      restrictFeedIds: json['restrictFeedIds'] is bool
+          ? json['restrictFeedIds'] as bool
+          : null,
     );
   }
 
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    if (other is! FeedFilter) return false;
-    if (onlyToday != other.onlyToday || onlyUnread != other.onlyUnread) {
-      return false;
-    }
-    if (feedIds.length != other.feedIds.length) return false;
-    return feedIds.containsAll(other.feedIds);
-  }
+  Map<String, dynamic> toJson() => {
+    'timeRange': timeRange.name,
+    'readRange': readRange.name,
+    'onlyBookmarked': onlyBookmarked,
+    'mediaTypes': mediaTypes.map((v) => v.name).toList()..sort(),
+    'sourceKinds': sourceKinds.toList()..sort(),
+    'feedIds': feedIds.toList()..sort(),
+    'restrictFeedIds': restrictFeedIds,
+  };
+
+  static bool _sameSet<T>(Set<T> a, Set<T> b) =>
+      a.length == b.length && a.containsAll(b);
 
   @override
-  int get hashCode =>
-      Object.hash(onlyToday, onlyUnread, Object.hashAllUnordered(feedIds));
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FeedFilter &&
+          timeRange == other.timeRange &&
+          readRange == other.readRange &&
+          onlyBookmarked == other.onlyBookmarked &&
+          restrictFeedIds == other.restrictFeedIds &&
+          _sameSet(mediaTypes, other.mediaTypes) &&
+          _sameSet(sourceKinds, other.sourceKinds) &&
+          _sameSet(feedIds, other.feedIds);
+
+  @override
+  int get hashCode => Object.hash(
+    timeRange,
+    readRange,
+    onlyBookmarked,
+    restrictFeedIds,
+    Object.hashAllUnordered(mediaTypes),
+    Object.hashAllUnordered(sourceKinds),
+    Object.hashAllUnordered(feedIds),
+  );
 }
 
 /// UX prefs. LLM endpoints live in LlmProvider / LlmModel.
@@ -396,6 +515,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.fontScale = 1.0,
     this.refreshMinutes = 30,
+    this.autoRefresh = true,
     this.wifiOnly = false,
     this.notificationsEnabled = true,
     this.useMockFeed = true,
@@ -407,6 +527,7 @@ class AppSettings {
   final ThemeMode themeMode;
   final double fontScale;
   final int refreshMinutes;
+  final bool autoRefresh;
   final bool wifiOnly;
   final bool notificationsEnabled;
   final bool useMockFeed;
@@ -420,6 +541,7 @@ class AppSettings {
     ThemeMode? themeMode,
     double? fontScale,
     int? refreshMinutes,
+    bool? autoRefresh,
     bool? wifiOnly,
     bool? notificationsEnabled,
     bool? useMockFeed,
@@ -431,6 +553,7 @@ class AppSettings {
       themeMode: themeMode ?? this.themeMode,
       fontScale: fontScale ?? this.fontScale,
       refreshMinutes: refreshMinutes ?? this.refreshMinutes,
+      autoRefresh: autoRefresh ?? this.autoRefresh,
       wifiOnly: wifiOnly ?? this.wifiOnly,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       useMockFeed: useMockFeed ?? this.useMockFeed,

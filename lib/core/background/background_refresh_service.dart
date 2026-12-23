@@ -10,6 +10,8 @@ import '../../data/db/app_database.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/drift_feed_repository.dart';
 import '../../data/repositories/settings_repository_impl.dart';
+import '../../data/repositories/scene_repository.dart';
+import '../../data/plugins/registry.dart';
 import '../../data/rss/rss_refresh_config.dart';
 import 'comment_job_worker.dart';
 import 'notification_service.dart';
@@ -43,7 +45,9 @@ void backgroundCallbackDispatcher() {
         return await runCommentJobsDrain();
       }
       await NotificationService.instance.initialize();
-      return await runRssRefreshJob();
+      return await runRssRefreshJob(
+        unmeteredConfirmed: inputData?['wifiOnly'] == true,
+      );
     } catch (e, st) {
       debugPrint('wepseed background task ($taskName) failed: $e\n$st');
       return false;
@@ -51,46 +55,123 @@ void backgroundCallbackDispatcher() {
   });
 }
 
-/// RSS pull + optional local notifications. Used by the WM isolate and tests.
-///
-/// Opens its own [AppDatabase] so the background engine never shares the UI
-/// isolate connection.
-Future<bool> runRssRefreshJob() async {
+/// Shared due-refresh policy for foreground, Windows timer and WorkManager.
+/// The OS's unmetered constraint is only trusted in its own worker; callers
+/// must otherwise defer automatic traffic when the Wi-Fi preference is set.
+Future<Set<String>> refreshScheduledSources(
+  AppDatabase db,
+  DriftFeedRepository feeds,
+  AppSettings settings, {
+  RssRefreshMode mode = RssRefreshMode.background,
+  bool unmeteredConfirmed = false,
+}) async {
+  if (settings.wifiOnly && !unmeteredConfirmed) return {};
+  final scenes = SceneRepository(db);
+  Future<Set<String>?> active() async => (await scenes.getScope()).feedIds;
+  final fresh = settings.autoRefresh
+      ? await feeds.refreshDue(
+          wifiOnly: settings.wifiOnly,
+          refreshMinutes: settings.refreshMinutes,
+          activeFeedIds: await active(),
+          mode: mode,
+          currentActiveFeedIds: active,
+        )
+      : <String>{};
+  // Publication update checks are metadata-only; no off-scene article
+  // request is made by checking a plugin version.
+  try {
+    await PluginRegistry(db).checkDue(mode: mode);
+  } catch (error) {
+    debugPrint('Plugin update check failed: ${error.runtimeType}');
+  }
+  return fresh;
+}
+
+/// Recheck the persisted current scene immediately before each notification.
+/// The fresh IDs belong to this refresh, never a whole-library before/after
+/// diff that can accidentally count pages or another isolate's results.
+Future<void> notifyFreshArticles(
+  AppDatabase db,
+  Set<String> ids, {
+  required Future<void> Function(String id, String name, String title) show,
+}) async {
+  if (ids.isEmpty) return;
+  final scenes = SceneRepository(db);
+  final candidates = <({String id, String feedId, int date})>[];
+  final all = ids.toList(growable: false);
+  for (var start = 0; start < all.length; start += 500) {
+    final batch = all.skip(start).take(500).toList(growable: false);
+    final placeholders = List.filled(batch.length, '?').join(',');
+    final rows = await db
+        .customSelect(
+          'SELECT id, feed_id, published_at FROM articles WHERE is_read = 0 '
+          'AND id IN ($placeholders)',
+          variables: batch.map(Variable<String>.new).toList(),
+          readsFrom: {db.articles},
+        )
+        .get();
+    candidates.addAll(
+      rows.map(
+        (r) => (
+          id: r.read<String>('id'),
+          feedId: r.read<String>('feed_id'),
+          date: r.read<int>('published_at'),
+        ),
+      ),
+    );
+  }
+  candidates.sort((a, b) => b.date.compareTo(a.date));
+  var posted = 0;
+  for (final candidate in candidates) {
+    final row = await db
+        .customSelect(
+          'SELECT a.title AS title, f.title AS source_name '
+          'FROM articles a INNER JOIN feeds f ON a.feed_id = f.id '
+          'WHERE a.id = ? AND a.is_read = 0',
+          variables: [Variable(candidate.id)],
+          readsFrom: {db.articles, db.feeds},
+        )
+        .getSingleOrNull();
+    if (row == null) continue;
+    final active = await scenes.getScope();
+    if (active.feedIds != null && !active.feedIds!.contains(candidate.feedId)) {
+      continue;
+    }
+    await show(
+      candidate.id,
+      row.read<String>('source_name'),
+      row.read<String>('title'),
+    );
+    if (++posted >= 3) break;
+  }
+}
+
+/// Opens a separate connection for Android WorkManager.
+Future<bool> runRssRefreshJob({bool unmeteredConfirmed = false}) async {
   final db = AppDatabase();
   final feeds = DriftFeedRepository(db);
   try {
     final settings = await SettingsRepositoryImpl(db).get();
-    final beforeRows = await db.select(db.articles).get();
-    final beforeIds = beforeRows.map((row) => row.id).toSet();
-
-    final filterIds = settings.feedFilter.feedIds;
-    await feeds.refreshAll(
-      wifiOnly: settings.wifiOnly,
-      feedIds: filterIds.isEmpty ? null : filterIds,
-      mode: RssRefreshMode.background,
+    final fresh = await refreshScheduledSources(
+      db,
+      feeds,
+      settings,
+      unmeteredConfirmed: unmeteredConfirmed,
     );
-
-    if (settings.notificationsEnabled) {
-      final query = db.select(db.articles).join([
-        innerJoin(db.feeds, db.feeds.id.equalsExp(db.articles.feedId)),
-      ])..orderBy([OrderingTerm.desc(db.articles.publishedAt)]);
-      final rows = await query.get();
-      final fresh = rows
-          .where((row) => !beforeIds.contains(row.readTable(db.articles).id))
-          .take(3);
-      for (final row in fresh) {
-        final article = row.readTable(db.articles);
-        final feed = row.readTable(db.feeds);
-        await NotificationService.instance.showArticle(
-          articleId: article.id,
-          sourceName: feed.title,
-          title: article.title,
-        );
-      }
+    if (settings.notificationsEnabled && settings.autoRefresh) {
+      await notifyFreshArticles(
+        db,
+        fresh,
+        show: (id, name, title) => NotificationService.instance.showArticle(
+          articleId: id,
+          sourceName: name,
+          title: title,
+        ),
+      );
     }
     return true;
-  } catch (e, st) {
-    debugPrint('wepseed runRssRefreshJob error: $e\n$st');
+  } catch (error) {
+    debugPrint('wepseed background refresh failed: ${error.runtimeType}');
     return false;
   } finally {
     feeds.dispose();
@@ -136,7 +217,7 @@ class BackgroundRefreshService {
   static Future<void> configure(AppSettings settings) async {
     if (!Platform.isAndroid) return;
     await initialize();
-    if (settings.notificationsEnabled) {
+    if (settings.notificationsEnabled && settings.autoRefresh) {
       await NotificationService.instance.requestPermission();
     }
 
@@ -145,6 +226,7 @@ class BackgroundRefreshService {
       kRssRefreshUniqueName,
       kRssRefreshTaskName,
       frequency: Duration(minutes: minutes),
+      inputData: {'wifiOnly': settings.wifiOnly},
       // Do not set requiresBatteryNotLow — OEM power savers already throttle;
       // adding this constraint often skips refresh when the user most needs it.
       constraints: Constraints(

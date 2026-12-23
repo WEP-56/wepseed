@@ -81,5 +81,7 @@ flutter {
 }
 
 dependencies {
+    // Same cached AndroidX WebKit version used by flutter_inappwebview.
+    implementation("androidx.webkit:webkit:1.12.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -1,3 +1,4 @@
+import '../features/browser/plugin_browser.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_flags.dart';
@@ -68,7 +69,10 @@ final feedRepositoryProvider = Provider<FeedRepository>((ref) {
     ref.onDispose(repo.dispose);
     return repo;
   }
-  final repo = DriftFeedRepository(ref.watch(databaseProvider));
+  final repo = DriftFeedRepository(
+    ref.watch(databaseProvider),
+    browser: pluginBrowser,
+  );
   ref.onDispose(repo.dispose);
   return repo;
 });

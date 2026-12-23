@@ -20,6 +20,7 @@ import '../features/set/set_page.dart';
 import '../providers/article_providers.dart';
 import '../providers/feed_providers.dart';
 import '../providers/radar_providers.dart';
+import '../providers/scene_providers.dart';
 import '../providers/shell_providers.dart';
 import 'desk_chrome.dart';
 import 'desk_layout.dart';
@@ -49,6 +50,7 @@ class _DeskShellState extends ConsumerState<DeskShell> {
   Timer? _resizeTimer;
   Timer? _hushTimer;
   bool? _lastSyncedDark;
+  String? _lastSceneId;
 
   final Set<AppTab> _visitedTabs = {AppTab.news};
   final Map<int, DeskPlacement> _cachedPlaces = {};
@@ -216,6 +218,17 @@ class _DeskShellState extends ConsumerState<DeskShell> {
     final currentTab = tabs[safeIndex];
     _visitedTabs.add(currentTab);
 
+    ref.listen(sceneScopeProvider, (_, next) {
+      if (next.isLoading) return;
+      final id = next.value?.id;
+      if (id == null) return;
+      final previous = _lastSceneId;
+      _lastSceneId = id;
+      if (previous != null && previous != id) {
+        ref.read(deskProvider.notifier).closeAll();
+      }
+    });
+    _lastSceneId ??= ref.read(sceneScopeProvider).value?.id;
     final desk = ref.watch(deskProvider);
     final focusedKind = desk.focus > 0 && desk.focus <= desk.panes.length
         ? desk.panes[desk.focus - 1].spec.kind

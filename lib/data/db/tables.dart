@@ -5,6 +5,17 @@ class Feeds extends Table {
   TextColumn get id => text()();
   TextColumn get title => text()();
   TextColumn get url => text()();
+  TextColumn get kind => text().withDefault(const Constant('standard'))();
+
+  /// Standard callers without an explicit key are normalized by the
+  /// database insert trigger, including fixtures and legacy callers.
+  TextColumn get identityKey => text().withDefault(const Constant(''))();
+  TextColumn get pluginId => text().nullable()();
+  TextColumn get paramsJson => text().withDefault(const Constant('{}'))();
+  TextColumn get runStatus => text().withDefault(const Constant('ready'))();
+  IntColumn get historyPage => integer().withDefault(const Constant(1))();
+  BoolColumn get historyExhausted =>
+      boolean().withDefault(const Constant(false))();
   TextColumn get siteUrl => text().nullable()();
   TextColumn get iconUrl => text().nullable()();
   DateTimeColumn get lastFetchedAt => dateTime().nullable()();
@@ -26,7 +37,7 @@ class Feeds extends Table {
 
   @override
   List<Set<Column<Object>>> get uniqueKeys => [
-    {url},
+    {identityKey},
   ];
 }
 
@@ -40,6 +51,9 @@ class Articles extends Table {
   TextColumn get author => text().nullable()();
   TextColumn get summary => text().withDefault(const Constant(''))();
   TextColumn get contentHtml => text().nullable()();
+
+  /// unknown: legacy (never reclaimed), list: native list, detail: re-fetchable.
+  TextColumn get bodyOrigin => text().withDefault(const Constant('unknown'))();
   TextColumn get contentText => text().withDefault(const Constant(''))();
   TextColumn get imageUrl => text().nullable()();
   TextColumn get mediaType => text().withDefault(const Constant('blog'))();
@@ -157,6 +171,7 @@ class AppSettingsRows extends Table {
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
   RealColumn get fontScale => real().withDefault(const Constant(1.0))();
   IntColumn get refreshMinutes => integer().withDefault(const Constant(30))();
+  BoolColumn get autoRefresh => boolean().withDefault(const Constant(true))();
   BoolColumn get wifiOnly => boolean().withDefault(const Constant(false))();
   BoolColumn get notificationsEnabled =>
       boolean().withDefault(const Constant(true))();
@@ -287,6 +302,91 @@ class CommentJobItems extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('PluginRow')
+class Plugins extends Table {
+  TextColumn get id => text()();
+  TextColumn get manifestJson => text()();
+  TextColumn get version => text()();
+  TextColumn get sourceType => text()();
+  TextColumn get updateUrl => text().nullable()();
+
+  /// Device-level opt-in: only explicitly declared public links may sync.
+  BoolColumn get shareUpdateUrl =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get autoUpdate => boolean().withDefault(const Constant(false))();
+
+  /// Device-local trust, not synchronized as permission.
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+  TextColumn get previousManifestJson => text().nullable()();
+  TextColumn get previousVersion => text().nullable()();
+  TextColumn get etag => text().nullable()();
+  TextColumn get lastModified => text().nullable()();
+  DateTimeColumn get lastCheckedAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+  TextColumn get candidateManifestJson => text().nullable()();
+  TextColumn get candidateUpdateUrl => text().nullable()();
+  TextColumn get candidateEtag => text().nullable()();
+  TextColumn get candidateLastModified => text().nullable()();
+  TextColumn get blockedVersion => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('PluginIndexRow')
+class PluginIndexes extends Table {
+  TextColumn get url => text()();
+  TextColumn get manifestJson => text()();
+  TextColumn get etag => text().nullable()();
+  TextColumn get lastModified => text().nullable()();
+  DateTimeColumn get lastCheckedAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {url};
+}
+
+@DataClassName('SceneRow')
+class Scenes extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+@DataClassName('SceneFeed')
+class SceneFeeds extends Table {
+  TextColumn get sceneId =>
+      text().references(Scenes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get feedId =>
+      text().references(Feeds, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {sceneId, feedId};
+}
+
+@DataClassName('SceneSetting')
+class SceneSettings extends Table {
+  TextColumn get id => text()();
+  TextColumn get activeSceneId => text().nullable()();
+  TextColumn get preferencesJson => text().withDefault(const Constant('{}'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// A remote read may arrive before its article, especially for inactive scenes.
+@DataClassName('SyncedArticleRead')
+class SyncedArticleReads extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get readAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

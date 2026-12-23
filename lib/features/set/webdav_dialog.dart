@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import '../../data/webdav_sync.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/feed_providers.dart';
+import '../../providers/settings_provider.dart';
+import '../../data/repositories/scene_repository.dart';
 
 class WebDavDialog extends ConsumerStatefulWidget {
   const WebDavDialog({super.key});
@@ -67,8 +69,20 @@ class _WebDavDialogState extends ConsumerState<WebDavDialog> {
         url,
         name,
         secret,
+        confirmPlugins: _confirmPlugins,
         refresh: () async {
-          if (mounted) await ref.read(feedActionsProvider).refreshAll();
+          if (!mounted) return;
+          final scope = await SceneRepository(
+            ref.read(databaseProvider),
+          ).getScope();
+          if (!mounted) return;
+          final settings = ref.read(settingsProvider).value;
+          if (settings == null || settings.wifiOnly || !settings.autoRefresh) {
+            return;
+          }
+          await ref
+              .read(feedActionsProvider)
+              .refreshAll(feedIds: scope.feedIds);
         },
       );
       status = result;
@@ -90,6 +104,64 @@ class _WebDavDialogState extends ConsumerState<WebDavDialog> {
     }
   }
 
+  Future<bool> _confirmPlugins(List<SyncPluginReview> reviews) async {
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('授权同步的插件'),
+            content: SizedBox(
+              width: 380,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('这些插件可读取以下来源。登录状态和自动更新授权不会同步。'),
+                    const SizedBox(height: 12),
+                    for (final review in reviews) ...[
+                      Text(
+                        '${review.plugin.manifest.name} · ${review.plugin.manifest.version}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(review.reason),
+                      if (review.previous != null)
+                        Text(
+                          '本机：${review.previous!.manifest.version} · ${review.previous!.manifest.origins.join('、')}',
+                        ),
+                      if (review.plugin.updateUrl != null)
+                        Text('发布：${Uri.parse(review.plugin.updateUrl!).host}'),
+                      Text(review.plugin.manifest.origins.join('、')),
+                      if (review.plugin.manifest.usesWebView)
+                        Text(
+                          'WebView${review.plugin.manifest.requiresLogin ? ' · 人工登录' : ''}（本平台暂不可执行）',
+                        ),
+                      if (!review.canActivate) const Text('存在冲突，保留原清单，暂不启用。'),
+                      const SizedBox(height: 14),
+                    ],
+                    const Text('暂缓授权仍保留订阅、场景和收藏。冲突插件将暂时停止执行。'),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('暂缓'),
+              ),
+              FilledButton(
+                onPressed: reviews.any((r) => r.canActivate)
+                    ? () => Navigator.pop(context, true)
+                    : null,
+                child: const Text('确认授权'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
@@ -102,10 +174,10 @@ class _WebDavDialogState extends ConsumerState<WebDavDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('手动合并订阅、已读和收藏。取消收藏会同步，订阅只合并新增。同步后会自动拉取文章。'),
+              const Text('合并订阅、场景、已读和收藏。新设备需要单独授权插件；同步后拉取当前场景。'),
               const SizedBox(height: 12),
               const Text(
-                '请使用可信的私有目录。订阅地址可能含令牌，收藏含正文，均以明文 JSON 保存到服务器。凭据仅保存在本机。',
+                '请使用私有目录。标准订阅地址可能含令牌，收藏含正文，快照为明文 JSON。插件私密安装地址、登录态和 WebDAV 凭据均留在本机。',
                 style: TextStyle(fontSize: 12),
               ),
               TextField(

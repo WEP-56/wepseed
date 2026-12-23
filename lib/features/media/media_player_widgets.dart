@@ -28,7 +28,125 @@ class DetailMediaPlayer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return article.mediaType == ArticleMediaType.video
         ? _VideoSurface(article: article, onExternalOpen: onExternalOpen)
+        : article.source.kind == 'plugin'
+        ? _PluginAudioStrip(article: article, onExternalOpen: onExternalOpen)
         : _AudioSurface(article: article, onExternalOpen: onExternalOpen);
+  }
+}
+
+/// Plugin songs appear as the quiet, compact audio strip in the article
+/// rather than duplicating artwork/title. Native playback remains in the
+/// shared app session when the reader changes articles or scenes.
+class _PluginAudioStrip extends ConsumerWidget {
+  const _PluginAudioStrip({
+    required this.article,
+    required this.onExternalOpen,
+  });
+  final Article article;
+  final VoidCallback onExternalOpen;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(mediaSessionProvider);
+    final active = session.article?.id == article.id;
+    final state = active ? session : MediaSessionState(article: article);
+    final duration =
+        state.duration ??
+        (article.durationSeconds == null
+            ? null
+            : Duration(seconds: article.durationSeconds!));
+    final max = (duration?.inMilliseconds ?? 0).clamp(1, 1 << 53).toDouble();
+    final value = state.position.inMilliseconds
+        .clamp(0, max.toInt())
+        .toDouble();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final foreground = dark ? Colors.white : Colors.black;
+    final controller = ref.read(mediaSessionProvider.notifier);
+    return Container(
+      decoration: BoxDecoration(
+        color: dark ? AppColors.inkSoft : AppColors.wash,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: state.loading
+                    ? '取消加载'
+                    : state.playing
+                    ? '暂停'
+                    : '播放',
+                onPressed: !article.hasPlayableMedia
+                    ? null
+                    : () async {
+                        if (active && state.loading) {
+                          await controller.stop();
+                          return;
+                        }
+                        if (active) {
+                          await controller.toggle();
+                        } else {
+                          await controller.open(article);
+                        }
+                      },
+                icon: state.loading
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        state.playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 26,
+                      ),
+              ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2,
+                    activeTrackColor: foreground,
+                    inactiveTrackColor: foreground.withValues(alpha: .16),
+                    thumbColor: foreground,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 4,
+                    ),
+                  ),
+                  child: Slider(
+                    value: value,
+                    max: max,
+                    onChanged: active && !state.loading && duration != null
+                        ? (v) =>
+                              controller.seek(Duration(milliseconds: v.round()))
+                        : null,
+                  ),
+                ),
+              ),
+              Text(
+                '${_formatDuration(state.position)} / ${duration == null ? '--:--' : _formatDuration(duration)}',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              IconButton(
+                tooltip: state.sourceQueue ? '关闭连续播放' : '连续播放此订阅',
+                isSelected: state.sourceQueue,
+                onPressed: article.hasPlayableMedia && !state.loading
+                    ? () => controller.toggleSourceQueue(article)
+                    : null,
+                icon: const Icon(Icons.queue_music_rounded),
+                selectedIcon: const Icon(Icons.playlist_play_rounded),
+              ),
+            ],
+          ),
+          if (!article.hasPlayableMedia || state.error != null)
+            _MediaError(
+              message: state.error ?? '未找到音频文件',
+              onExternalOpen: onExternalOpen,
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -186,7 +304,9 @@ class _VideoSurface extends ConsumerWidget {
           );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(
+        article.source.kind == 'plugin' ? 12 : 18,
+      ),
       child: ColoredBox(
         color: Colors.black,
         child: AspectRatio(
@@ -197,7 +317,11 @@ class _VideoSurface extends ConsumerWidget {
               if (initialized)
                 VideoPlayer(controller!)
               else if (article.hasImage)
-                AppNetworkImage(url: article.imageUrl!, fit: BoxFit.cover)
+                AppNetworkImage(
+                  url: article.imageUrl!,
+                  source: article.source,
+                  fit: BoxFit.cover,
+                )
               else
                 const DecoratedBox(
                   decoration: BoxDecoration(
@@ -609,7 +733,11 @@ class _Artwork extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: article.hasImage
-            ? AppNetworkImage(url: article.imageUrl!, fit: BoxFit.cover)
+            ? AppNetworkImage(
+                url: article.imageUrl!,
+                source: article.source,
+                fit: BoxFit.cover,
+              )
             : ColoredBox(
                 color: isDark ? AppColors.inkSoft : AppColors.wash,
                 child: Icon(

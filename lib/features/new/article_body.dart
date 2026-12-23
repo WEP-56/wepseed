@@ -6,6 +6,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/html_entities.dart';
 import '../../core/utils/open_url.dart';
 import '../../data/models/models.dart';
+import '../../data/plugins/parser.dart';
+import '../../widgets/app_network_image.dart';
 import 'article_toc.dart';
 
 /// Renders article body: HTML when available, else plain text.
@@ -40,7 +42,12 @@ class ArticleBody extends StatelessWidget {
         : const Color(0xFF2563EB);
 
     if (article.hasHtmlBody) {
-      var html = sanitizeArticleHtml(article.contentHtml!);
+      final isPlugin = article.source.kind == 'plugin';
+      // Defense in depth for restored/cached plugin content. The plugin parser
+      // sanitizes on write; never trust a persisted HTML blob at render time.
+      var html = isPlugin
+          ? sanitizePluginHtmlForDisplay(article.contentHtml!)
+          : sanitizeArticleHtml(article.contentHtml!);
       if (tocEntries.isNotEmpty) {
         html = injectTocMarkers(html, tocEntries.length);
       }
@@ -48,7 +55,11 @@ class ArticleBody extends StatelessWidget {
       return Html(
         data: html,
         onLinkTap: (url, _, _) {
-          openUrl(url, context: context);
+          openUrl(
+            url,
+            context: context,
+            mode: isPlugin ? UrlOpenMode.system : UrlOpenMode.inApp,
+          );
         },
         extensions: [
           TagExtension(
@@ -62,21 +73,31 @@ class ArticleBody extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: CachedNetworkImage(
-                    imageUrl: src,
-                    fit: BoxFit.contain,
-                    width: double.infinity,
-                    placeholder: (_, _) => Container(
-                      height: 160,
-                      color: isDark ? AppColors.inkSoft : AppColors.wash,
-                    ),
-                    errorWidget: (_, _, _) => Container(
-                      height: 80,
-                      alignment: Alignment.center,
-                      color: isDark ? AppColors.inkSoft : AppColors.wash,
-                      child: Icon(Icons.broken_image_outlined, color: muted),
-                    ),
-                  ),
+                  child: isPlugin
+                      ? AppNetworkImage(
+                          url: src,
+                          source: article.source,
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: src,
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                          placeholder: (_, _) => Container(
+                            height: 160,
+                            color: isDark ? AppColors.inkSoft : AppColors.wash,
+                          ),
+                          errorWidget: (_, _, _) => Container(
+                            height: 80,
+                            alignment: Alignment.center,
+                            color: isDark ? AppColors.inkSoft : AppColors.wash,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: muted,
+                            ),
+                          ),
+                        ),
                 ),
               );
             },

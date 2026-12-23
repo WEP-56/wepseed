@@ -12,7 +12,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/utils/monogram.dart';
 import '../../core/utils/open_url.dart';
-import '../../data/browser/cache_service.dart';
+import '../sources/source_panels.dart';
+import '../sources/scene_panels.dart';
+import '../../providers/scene_providers.dart';
 import '../../data/models/models.dart';
 import '../../data/update/github_update_service.dart';
 import '../../features/browser/download_list_page.dart';
@@ -90,25 +92,43 @@ class SetPage extends ConsumerWidget {
               ],
             ),
             _Section(
-              title: 'RSS',
+              title: '信息源',
               children: [
                 _NavTile(
                   icon: Icons.rss_feed_rounded,
                   title: '订阅源',
                   subtitle: _feedsSubtitle(ref),
-                  onTap: () => _openFeedsManager(context, ref),
+                  onTap: () => showSourceManager(context, ref),
                 ),
                 _NavTile(
                   icon: Icons.add_link_rounded,
                   title: '添加订阅',
-                  subtitle: '网站首页 · RSS / Atom / JSON Feed',
-                  onTap: () => _openAddFeed(context, ref),
+                  subtitle: '网站、Feed、JSON 插件',
+                  onTap: () async {
+                    if (await showAddSource(context, ref) == true &&
+                        context.mounted) {
+                      showAppToast('已添加订阅', context: context);
+                    }
+                  },
+                ),
+                _NavTile(
+                  icon: Icons.category_outlined,
+                  title: '场景管理',
+                  subtitle:
+                      (ref
+                          .watch(sceneScopeProvider)
+                          .value
+                          ?.scenes
+                          .map((s) => s.name)
+                          .join(' · ') ??
+                      ''),
+                  onTap: () => showSceneManager(context, ref),
                 ),
                 _NavTile(
                   icon: Icons.file_upload_outlined,
-                  title: '导入 OPML',
-                  subtitle: '粘贴 OPML 文本迁入',
-                  onTap: () => _openImportOpml(context, ref),
+                  title: '导入',
+                  subtitle: 'OPML · 插件仓库',
+                  onTap: () => showSourceImport(context, ref),
                 ),
                 _NavTile(
                   icon: Icons.file_download_outlined,
@@ -124,6 +144,15 @@ class SetPage extends ConsumerWidget {
                     context: context,
                     barrierDismissible: false,
                     builder: (_) => const WebDavDialog(),
+                  ),
+                ),
+                _SwitchTile(
+                  icon: Icons.autorenew_rounded,
+                  title: '自动刷新',
+                  subtitle: settings.autoRefresh ? '开启' : '关闭',
+                  value: settings.autoRefresh,
+                  onChanged: (value) => controller.updateSettings(
+                    settings.copyWith(autoRefresh: value),
                   ),
                 ),
                 _NavTile(
@@ -223,9 +252,9 @@ class SetPage extends ConsumerWidget {
                   ),
                 _NavTile(
                   icon: Icons.cleaning_services_outlined,
-                  title: '清理缓存',
-                  subtitle: '图片、临时文件与 WebView 缓存',
-                  onTap: () => _openClearCache(context),
+                  title: '存储管理',
+                  subtitle: '文章正文与媒体缓存',
+                  onTap: () => showStorageManager(context, ref),
                 ),
                 _NavTile(
                   icon: Icons.ios_share_rounded,
@@ -262,7 +291,7 @@ class SetPage extends ConsumerWidget {
                 _NavTile(
                   icon: Icons.info_outline_rounded,
                   title: '关于 WEPSEED',
-                  subtitle: '本地优先的 RSS 阅读器',
+                  subtitle: '本地优先的阅读器',
                   onTap: () => _openAbout(context, version),
                 ),
               ],
@@ -295,7 +324,18 @@ class SetPage extends ConsumerWidget {
     final feeds = ref.watch(feedsProvider).value;
     if (feeds == null) return '加载中…';
     if (feeds.isEmpty) return '尚未添加';
-    return '${feeds.length} 个源';
+    final pending =
+        ref
+            .watch(sourceRowsProvider)
+            .value
+            ?.where(
+              (f) =>
+                  !f.isPaused &&
+                  (f.runStatus != 'ready' || f.lastErrorMessage != null),
+            )
+            .length ??
+        0;
+    return '${feeds.length} 个源${pending == 0 ? '' : ' · $pending 个需要查看'}';
   }
 
   String _downloadsSubtitle(WidgetRef ref) {
@@ -320,274 +360,22 @@ class SetPage extends ConsumerWidget {
     return '$n 条记录';
   }
 
-  Future<void> _openClearCache(BuildContext context) async {
-    final sizeFuture = CacheService.instance.measureLabel();
-    if (!context.mounted) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        return FutureBuilder<String>(
-          future: sizeFuture,
-          builder: (ctx, snap) {
-            final sizeLabel = snap.hasData ? snap.data! : '计算中…';
-            return AlertDialog(
-              title: const Text('清理缓存'),
-              content: Text(
-                '将清除图片缓存、临时文件与 WebView 缓存。\n'
-                '当前约 $sizeLabel。\n\n'
-                '不会删除订阅、收藏、下载文件或 API Key。',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('取消'),
-                ),
-                FilledButton(
-                  onPressed: snap.hasData
-                      ? () => Navigator.pop(ctx, true)
-                      : null,
-                  child: const Text('清理'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    showAppToast('正在清理…', context: context);
-    try {
-      await CacheService.instance.clearAll();
-      if (context.mounted) {
-        showAppToast('缓存已清理', context: context);
-      }
-    } catch (e) {
-      if (context.mounted) {
-        showAppToast('清理失败：$e', context: context);
-      }
-    }
-  }
-
-  Future<void> _openAddFeed(BuildContext context, WidgetRef ref) async {
-    final urlCtrl = TextEditingController();
-    var busy = false;
-
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModal) {
-            return _SheetScaffold(
-              title: '添加订阅',
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: urlCtrl,
-                    autofocus: true,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(
-                      labelText: 'Feed URL',
-                      hintText: 'https://example.com/feed.xml',
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _PrimaryButton(
-                    label: busy ? '拉取中…' : '添加',
-                    onTap: busy
-                        ? () {}
-                        : () async {
-                            final url = urlCtrl.text.trim();
-                            if (url.isEmpty) return;
-                            setModal(() => busy = true);
-                            try {
-                              await ref.read(feedActionsProvider).addFeed(url);
-                              if (ctx.mounted) Navigator.pop(ctx, true);
-                            } catch (e) {
-                              setModal(() => busy = false);
-                              if (ctx.mounted) {
-                                showAppToast('$e', context: ctx);
-                              }
-                            }
-                          },
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    if (ok == true && context.mounted) {
-      showAppToast('已添加订阅', context: context);
-    }
-  }
-
-  Future<void> _openFeedsManager(BuildContext context, WidgetRef ref) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Consumer(
-          builder: (ctx, ref, _) {
-            final feeds = ref.watch(feedsProvider).value ?? const [];
-            final actions = ref.read(feedActionsProvider);
-            final theme = Theme.of(ctx);
-            return _SheetScaffold(
-              title: '订阅源',
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.55,
-                ),
-                child: feeds.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text(
-                            '还没有订阅，点「添加订阅」开始',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: feeds.length,
-                        itemBuilder: (_, i) {
-                          final f = feeds[i];
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: MonogramAvatar(
-                              label: f.name,
-                              size: 36,
-                              seed: f.id,
-                            ),
-                            title: Text(
-                              f.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              f.isPaused ? '${f.domain} · 已暂停' : f.domain,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (v) async {
-                                if (v == 'pause') {
-                                  await actions.setPaused(f.id, !f.isPaused);
-                                } else if (v == 'refresh') {
-                                  try {
-                                    await actions.refreshFeed(f.id);
-                                    if (ctx.mounted) {
-                                      showAppToast('已刷新', context: ctx);
-                                    }
-                                  } catch (e) {
-                                    if (ctx.mounted) {
-                                      showAppToast('$e', context: ctx);
-                                    }
-                                  }
-                                } else if (v == 'delete') {
-                                  await actions.removeFeed(f.id);
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: 'refresh',
-                                  child: const Text('刷新'),
-                                ),
-                                PopupMenuItem(
-                                  value: 'pause',
-                                  child: Text(f.isPaused ? '恢复' : '暂停'),
-                                ),
-                                const PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('删除'),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _openImportOpml(BuildContext context, WidgetRef ref) async {
-    final ctrl = TextEditingController();
-    var busy = false;
-
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModal) {
-            return _SheetScaffold(
-              title: '导入 OPML',
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: ctrl,
-                    maxLines: 8,
-                    decoration: const InputDecoration(
-                      labelText: '粘贴 OPML XML',
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _PrimaryButton(
-                    label: busy ? '导入中…' : '导入',
-                    onTap: busy
-                        ? () {}
-                        : () async {
-                            final xml = ctrl.text.trim();
-                            if (xml.isEmpty) return;
-                            setModal(() => busy = true);
-                            try {
-                              await ref
-                                  .read(feedActionsProvider)
-                                  .importOpml(xml);
-                              if (ctx.mounted) Navigator.pop(ctx, true);
-                            } catch (e) {
-                              setModal(() => busy = false);
-                              if (ctx.mounted) {
-                                showAppToast('$e', context: ctx);
-                              }
-                            }
-                          },
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    if (ok == true && context.mounted) {
-      showAppToast('OPML 导入完成', context: context);
-    }
-  }
-
   Future<void> _exportOpml(BuildContext context, WidgetRef ref) async {
     try {
       final xml = await ref.read(feedActionsProvider).exportOpml();
       await Clipboard.setData(ClipboardData(text: xml));
       if (context.mounted) {
-        showAppToast('OPML 已复制到剪贴板', context: context);
+        final skipped =
+            ref
+                .read(sourceRowsProvider)
+                .value
+                ?.where((f) => f.kind == 'plugin')
+                .length ??
+            0;
+        showAppToast(
+          skipped == 0 ? 'OPML 已复制到剪贴板' : '已复制 OPML · 跳过 $skipped 个插件源',
+          context: context,
+        );
       }
     } catch (e) {
       if (context.mounted) showAppToast('$e', context: context);

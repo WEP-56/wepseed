@@ -35,6 +35,90 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, FeedRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('standard'),
+  );
+  static const VerificationMeta _identityKeyMeta = const VerificationMeta(
+    'identityKey',
+  );
+  @override
+  late final GeneratedColumn<String> identityKey = GeneratedColumn<String>(
+    'identity_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _pluginIdMeta = const VerificationMeta(
+    'pluginId',
+  );
+  @override
+  late final GeneratedColumn<String> pluginId = GeneratedColumn<String>(
+    'plugin_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paramsJsonMeta = const VerificationMeta(
+    'paramsJson',
+  );
+  @override
+  late final GeneratedColumn<String> paramsJson = GeneratedColumn<String>(
+    'params_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _runStatusMeta = const VerificationMeta(
+    'runStatus',
+  );
+  @override
+  late final GeneratedColumn<String> runStatus = GeneratedColumn<String>(
+    'run_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ready'),
+  );
+  static const VerificationMeta _historyPageMeta = const VerificationMeta(
+    'historyPage',
+  );
+  @override
+  late final GeneratedColumn<int> historyPage = GeneratedColumn<int>(
+    'history_page',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _historyExhaustedMeta = const VerificationMeta(
+    'historyExhausted',
+  );
+  @override
+  late final GeneratedColumn<bool> historyExhausted = GeneratedColumn<bool>(
+    'history_exhausted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("history_exhausted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _siteUrlMeta = const VerificationMeta(
     'siteUrl',
   );
@@ -176,6 +260,13 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, FeedRow> {
     id,
     title,
     url,
+    kind,
+    identityKey,
+    pluginId,
+    paramsJson,
+    runStatus,
+    historyPage,
+    historyExhausted,
     siteUrl,
     iconUrl,
     lastFetchedAt,
@@ -221,6 +312,57 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, FeedRow> {
       );
     } else if (isInserting) {
       context.missing(_urlMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('identity_key')) {
+      context.handle(
+        _identityKeyMeta,
+        identityKey.isAcceptableOrUnknown(
+          data['identity_key']!,
+          _identityKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('plugin_id')) {
+      context.handle(
+        _pluginIdMeta,
+        pluginId.isAcceptableOrUnknown(data['plugin_id']!, _pluginIdMeta),
+      );
+    }
+    if (data.containsKey('params_json')) {
+      context.handle(
+        _paramsJsonMeta,
+        paramsJson.isAcceptableOrUnknown(data['params_json']!, _paramsJsonMeta),
+      );
+    }
+    if (data.containsKey('run_status')) {
+      context.handle(
+        _runStatusMeta,
+        runStatus.isAcceptableOrUnknown(data['run_status']!, _runStatusMeta),
+      );
+    }
+    if (data.containsKey('history_page')) {
+      context.handle(
+        _historyPageMeta,
+        historyPage.isAcceptableOrUnknown(
+          data['history_page']!,
+          _historyPageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('history_exhausted')) {
+      context.handle(
+        _historyExhaustedMeta,
+        historyExhausted.isAcceptableOrUnknown(
+          data['history_exhausted']!,
+          _historyExhaustedMeta,
+        ),
+      );
     }
     if (data.containsKey('site_url')) {
       context.handle(
@@ -324,7 +466,7 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, FeedRow> {
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {url},
+    {identityKey},
   ];
   @override
   FeedRow map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -341,6 +483,34 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, FeedRow> {
       url: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}url'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      identityKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}identity_key'],
+      )!,
+      pluginId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plugin_id'],
+      ),
+      paramsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}params_json'],
+      )!,
+      runStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}run_status'],
+      )!,
+      historyPage: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}history_page'],
+      )!,
+      historyExhausted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}history_exhausted'],
       )!,
       siteUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -403,6 +573,16 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
   final String id;
   final String title;
   final String url;
+  final String kind;
+
+  /// Standard callers without an explicit key are normalized by the
+  /// database insert trigger, including fixtures and legacy callers.
+  final String identityKey;
+  final String? pluginId;
+  final String paramsJson;
+  final String runStatus;
+  final int historyPage;
+  final bool historyExhausted;
   final String? siteUrl;
   final String? iconUrl;
   final DateTime? lastFetchedAt;
@@ -421,6 +601,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
     required this.id,
     required this.title,
     required this.url,
+    required this.kind,
+    required this.identityKey,
+    this.pluginId,
+    required this.paramsJson,
+    required this.runStatus,
+    required this.historyPage,
+    required this.historyExhausted,
     this.siteUrl,
     this.iconUrl,
     this.lastFetchedAt,
@@ -440,6 +627,15 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
     map['id'] = Variable<String>(id);
     map['title'] = Variable<String>(title);
     map['url'] = Variable<String>(url);
+    map['kind'] = Variable<String>(kind);
+    map['identity_key'] = Variable<String>(identityKey);
+    if (!nullToAbsent || pluginId != null) {
+      map['plugin_id'] = Variable<String>(pluginId);
+    }
+    map['params_json'] = Variable<String>(paramsJson);
+    map['run_status'] = Variable<String>(runStatus);
+    map['history_page'] = Variable<int>(historyPage);
+    map['history_exhausted'] = Variable<bool>(historyExhausted);
     if (!nullToAbsent || siteUrl != null) {
       map['site_url'] = Variable<String>(siteUrl);
     }
@@ -478,6 +674,15 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
       id: Value(id),
       title: Value(title),
       url: Value(url),
+      kind: Value(kind),
+      identityKey: Value(identityKey),
+      pluginId: pluginId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pluginId),
+      paramsJson: Value(paramsJson),
+      runStatus: Value(runStatus),
+      historyPage: Value(historyPage),
+      historyExhausted: Value(historyExhausted),
       siteUrl: siteUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(siteUrl),
@@ -518,6 +723,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       url: serializer.fromJson<String>(json['url']),
+      kind: serializer.fromJson<String>(json['kind']),
+      identityKey: serializer.fromJson<String>(json['identityKey']),
+      pluginId: serializer.fromJson<String?>(json['pluginId']),
+      paramsJson: serializer.fromJson<String>(json['paramsJson']),
+      runStatus: serializer.fromJson<String>(json['runStatus']),
+      historyPage: serializer.fromJson<int>(json['historyPage']),
+      historyExhausted: serializer.fromJson<bool>(json['historyExhausted']),
       siteUrl: serializer.fromJson<String?>(json['siteUrl']),
       iconUrl: serializer.fromJson<String?>(json['iconUrl']),
       lastFetchedAt: serializer.fromJson<DateTime?>(json['lastFetchedAt']),
@@ -541,6 +753,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'url': serializer.toJson<String>(url),
+      'kind': serializer.toJson<String>(kind),
+      'identityKey': serializer.toJson<String>(identityKey),
+      'pluginId': serializer.toJson<String?>(pluginId),
+      'paramsJson': serializer.toJson<String>(paramsJson),
+      'runStatus': serializer.toJson<String>(runStatus),
+      'historyPage': serializer.toJson<int>(historyPage),
+      'historyExhausted': serializer.toJson<bool>(historyExhausted),
       'siteUrl': serializer.toJson<String?>(siteUrl),
       'iconUrl': serializer.toJson<String?>(iconUrl),
       'lastFetchedAt': serializer.toJson<DateTime?>(lastFetchedAt),
@@ -560,6 +779,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
     String? id,
     String? title,
     String? url,
+    String? kind,
+    String? identityKey,
+    Value<String?> pluginId = const Value.absent(),
+    String? paramsJson,
+    String? runStatus,
+    int? historyPage,
+    bool? historyExhausted,
     Value<String?> siteUrl = const Value.absent(),
     Value<String?> iconUrl = const Value.absent(),
     Value<DateTime?> lastFetchedAt = const Value.absent(),
@@ -576,6 +802,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
     id: id ?? this.id,
     title: title ?? this.title,
     url: url ?? this.url,
+    kind: kind ?? this.kind,
+    identityKey: identityKey ?? this.identityKey,
+    pluginId: pluginId.present ? pluginId.value : this.pluginId,
+    paramsJson: paramsJson ?? this.paramsJson,
+    runStatus: runStatus ?? this.runStatus,
+    historyPage: historyPage ?? this.historyPage,
+    historyExhausted: historyExhausted ?? this.historyExhausted,
     siteUrl: siteUrl.present ? siteUrl.value : this.siteUrl,
     iconUrl: iconUrl.present ? iconUrl.value : this.iconUrl,
     lastFetchedAt: lastFetchedAt.present
@@ -600,6 +833,21 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
       id: data.id.present ? data.id.value : this.id,
       title: data.title.present ? data.title.value : this.title,
       url: data.url.present ? data.url.value : this.url,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      identityKey: data.identityKey.present
+          ? data.identityKey.value
+          : this.identityKey,
+      pluginId: data.pluginId.present ? data.pluginId.value : this.pluginId,
+      paramsJson: data.paramsJson.present
+          ? data.paramsJson.value
+          : this.paramsJson,
+      runStatus: data.runStatus.present ? data.runStatus.value : this.runStatus,
+      historyPage: data.historyPage.present
+          ? data.historyPage.value
+          : this.historyPage,
+      historyExhausted: data.historyExhausted.present
+          ? data.historyExhausted.value
+          : this.historyExhausted,
       siteUrl: data.siteUrl.present ? data.siteUrl.value : this.siteUrl,
       iconUrl: data.iconUrl.present ? data.iconUrl.value : this.iconUrl,
       lastFetchedAt: data.lastFetchedAt.present
@@ -635,6 +883,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('url: $url, ')
+          ..write('kind: $kind, ')
+          ..write('identityKey: $identityKey, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('paramsJson: $paramsJson, ')
+          ..write('runStatus: $runStatus, ')
+          ..write('historyPage: $historyPage, ')
+          ..write('historyExhausted: $historyExhausted, ')
           ..write('siteUrl: $siteUrl, ')
           ..write('iconUrl: $iconUrl, ')
           ..write('lastFetchedAt: $lastFetchedAt, ')
@@ -652,10 +907,17 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     title,
     url,
+    kind,
+    identityKey,
+    pluginId,
+    paramsJson,
+    runStatus,
+    historyPage,
+    historyExhausted,
     siteUrl,
     iconUrl,
     lastFetchedAt,
@@ -668,7 +930,7 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
     lastErrorMessage,
     consecutiveFailures,
     avgLatencyMs,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -676,6 +938,13 @@ class FeedRow extends DataClass implements Insertable<FeedRow> {
           other.id == this.id &&
           other.title == this.title &&
           other.url == this.url &&
+          other.kind == this.kind &&
+          other.identityKey == this.identityKey &&
+          other.pluginId == this.pluginId &&
+          other.paramsJson == this.paramsJson &&
+          other.runStatus == this.runStatus &&
+          other.historyPage == this.historyPage &&
+          other.historyExhausted == this.historyExhausted &&
           other.siteUrl == this.siteUrl &&
           other.iconUrl == this.iconUrl &&
           other.lastFetchedAt == this.lastFetchedAt &&
@@ -694,6 +963,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
   final Value<String> id;
   final Value<String> title;
   final Value<String> url;
+  final Value<String> kind;
+  final Value<String> identityKey;
+  final Value<String?> pluginId;
+  final Value<String> paramsJson;
+  final Value<String> runStatus;
+  final Value<int> historyPage;
+  final Value<bool> historyExhausted;
   final Value<String?> siteUrl;
   final Value<String?> iconUrl;
   final Value<DateTime?> lastFetchedAt;
@@ -711,6 +987,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.url = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.identityKey = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.paramsJson = const Value.absent(),
+    this.runStatus = const Value.absent(),
+    this.historyPage = const Value.absent(),
+    this.historyExhausted = const Value.absent(),
     this.siteUrl = const Value.absent(),
     this.iconUrl = const Value.absent(),
     this.lastFetchedAt = const Value.absent(),
@@ -729,6 +1012,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
     required String id,
     required String title,
     required String url,
+    this.kind = const Value.absent(),
+    this.identityKey = const Value.absent(),
+    this.pluginId = const Value.absent(),
+    this.paramsJson = const Value.absent(),
+    this.runStatus = const Value.absent(),
+    this.historyPage = const Value.absent(),
+    this.historyExhausted = const Value.absent(),
     this.siteUrl = const Value.absent(),
     this.iconUrl = const Value.absent(),
     this.lastFetchedAt = const Value.absent(),
@@ -750,6 +1040,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? url,
+    Expression<String>? kind,
+    Expression<String>? identityKey,
+    Expression<String>? pluginId,
+    Expression<String>? paramsJson,
+    Expression<String>? runStatus,
+    Expression<int>? historyPage,
+    Expression<bool>? historyExhausted,
     Expression<String>? siteUrl,
     Expression<String>? iconUrl,
     Expression<DateTime>? lastFetchedAt,
@@ -768,6 +1065,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (url != null) 'url': url,
+      if (kind != null) 'kind': kind,
+      if (identityKey != null) 'identity_key': identityKey,
+      if (pluginId != null) 'plugin_id': pluginId,
+      if (paramsJson != null) 'params_json': paramsJson,
+      if (runStatus != null) 'run_status': runStatus,
+      if (historyPage != null) 'history_page': historyPage,
+      if (historyExhausted != null) 'history_exhausted': historyExhausted,
       if (siteUrl != null) 'site_url': siteUrl,
       if (iconUrl != null) 'icon_url': iconUrl,
       if (lastFetchedAt != null) 'last_fetched_at': lastFetchedAt,
@@ -789,6 +1093,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
     Value<String>? id,
     Value<String>? title,
     Value<String>? url,
+    Value<String>? kind,
+    Value<String>? identityKey,
+    Value<String?>? pluginId,
+    Value<String>? paramsJson,
+    Value<String>? runStatus,
+    Value<int>? historyPage,
+    Value<bool>? historyExhausted,
     Value<String?>? siteUrl,
     Value<String?>? iconUrl,
     Value<DateTime?>? lastFetchedAt,
@@ -807,6 +1118,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
       id: id ?? this.id,
       title: title ?? this.title,
       url: url ?? this.url,
+      kind: kind ?? this.kind,
+      identityKey: identityKey ?? this.identityKey,
+      pluginId: pluginId ?? this.pluginId,
+      paramsJson: paramsJson ?? this.paramsJson,
+      runStatus: runStatus ?? this.runStatus,
+      historyPage: historyPage ?? this.historyPage,
+      historyExhausted: historyExhausted ?? this.historyExhausted,
       siteUrl: siteUrl ?? this.siteUrl,
       iconUrl: iconUrl ?? this.iconUrl,
       lastFetchedAt: lastFetchedAt ?? this.lastFetchedAt,
@@ -834,6 +1152,27 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (identityKey.present) {
+      map['identity_key'] = Variable<String>(identityKey.value);
+    }
+    if (pluginId.present) {
+      map['plugin_id'] = Variable<String>(pluginId.value);
+    }
+    if (paramsJson.present) {
+      map['params_json'] = Variable<String>(paramsJson.value);
+    }
+    if (runStatus.present) {
+      map['run_status'] = Variable<String>(runStatus.value);
+    }
+    if (historyPage.present) {
+      map['history_page'] = Variable<int>(historyPage.value);
+    }
+    if (historyExhausted.present) {
+      map['history_exhausted'] = Variable<bool>(historyExhausted.value);
     }
     if (siteUrl.present) {
       map['site_url'] = Variable<String>(siteUrl.value);
@@ -883,6 +1222,13 @@ class FeedsCompanion extends UpdateCompanion<FeedRow> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('url: $url, ')
+          ..write('kind: $kind, ')
+          ..write('identityKey: $identityKey, ')
+          ..write('pluginId: $pluginId, ')
+          ..write('paramsJson: $paramsJson, ')
+          ..write('runStatus: $runStatus, ')
+          ..write('historyPage: $historyPage, ')
+          ..write('historyExhausted: $historyExhausted, ')
           ..write('siteUrl: $siteUrl, ')
           ..write('iconUrl: $iconUrl, ')
           ..write('lastFetchedAt: $lastFetchedAt, ')
@@ -986,6 +1332,18 @@ class $ArticlesTable extends Articles
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bodyOriginMeta = const VerificationMeta(
+    'bodyOrigin',
+  );
+  @override
+  late final GeneratedColumn<String> bodyOrigin = GeneratedColumn<String>(
+    'body_origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unknown'),
   );
   static const VerificationMeta _contentTextMeta = const VerificationMeta(
     'contentText',
@@ -1185,6 +1543,7 @@ class $ArticlesTable extends Articles
     author,
     summary,
     contentHtml,
+    bodyOrigin,
     contentText,
     imageUrl,
     mediaType,
@@ -1268,6 +1627,12 @@ class $ArticlesTable extends Articles
           data['content_html']!,
           _contentHtmlMeta,
         ),
+      );
+    }
+    if (data.containsKey('body_origin')) {
+      context.handle(
+        _bodyOriginMeta,
+        bodyOrigin.isAcceptableOrUnknown(data['body_origin']!, _bodyOriginMeta),
       );
     }
     if (data.containsKey('content_text')) {
@@ -1442,6 +1807,10 @@ class $ArticlesTable extends Articles
         DriftSqlType.string,
         data['${effectivePrefix}content_html'],
       ),
+      bodyOrigin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body_origin'],
+      )!,
       contentText: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}content_text'],
@@ -1524,6 +1893,9 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
   final String? author;
   final String summary;
   final String? contentHtml;
+
+  /// unknown: legacy (never reclaimed), list: native list, detail: re-fetchable.
+  final String bodyOrigin;
   final String contentText;
   final String? imageUrl;
   final String mediaType;
@@ -1549,6 +1921,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
     this.author,
     required this.summary,
     this.contentHtml,
+    required this.bodyOrigin,
     required this.contentText,
     this.imageUrl,
     required this.mediaType,
@@ -1583,6 +1956,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
     if (!nullToAbsent || contentHtml != null) {
       map['content_html'] = Variable<String>(contentHtml);
     }
+    map['body_origin'] = Variable<String>(bodyOrigin);
     map['content_text'] = Variable<String>(contentText);
     if (!nullToAbsent || imageUrl != null) {
       map['image_url'] = Variable<String>(imageUrl);
@@ -1630,6 +2004,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
       contentHtml: contentHtml == null && nullToAbsent
           ? const Value.absent()
           : Value(contentHtml),
+      bodyOrigin: Value(bodyOrigin),
       contentText: Value(contentText),
       imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
@@ -1677,6 +2052,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
       author: serializer.fromJson<String?>(json['author']),
       summary: serializer.fromJson<String>(json['summary']),
       contentHtml: serializer.fromJson<String?>(json['contentHtml']),
+      bodyOrigin: serializer.fromJson<String>(json['bodyOrigin']),
       contentText: serializer.fromJson<String>(json['contentText']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       mediaType: serializer.fromJson<String>(json['mediaType']),
@@ -1707,6 +2083,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
       'author': serializer.toJson<String?>(author),
       'summary': serializer.toJson<String>(summary),
       'contentHtml': serializer.toJson<String?>(contentHtml),
+      'bodyOrigin': serializer.toJson<String>(bodyOrigin),
       'contentText': serializer.toJson<String>(contentText),
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'mediaType': serializer.toJson<String>(mediaType),
@@ -1735,6 +2112,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
     Value<String?> author = const Value.absent(),
     String? summary,
     Value<String?> contentHtml = const Value.absent(),
+    String? bodyOrigin,
     String? contentText,
     Value<String?> imageUrl = const Value.absent(),
     String? mediaType,
@@ -1760,6 +2138,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
     author: author.present ? author.value : this.author,
     summary: summary ?? this.summary,
     contentHtml: contentHtml.present ? contentHtml.value : this.contentHtml,
+    bodyOrigin: bodyOrigin ?? this.bodyOrigin,
     contentText: contentText ?? this.contentText,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     mediaType: mediaType ?? this.mediaType,
@@ -1795,6 +2174,9 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
       contentHtml: data.contentHtml.present
           ? data.contentHtml.value
           : this.contentHtml,
+      bodyOrigin: data.bodyOrigin.present
+          ? data.bodyOrigin.value
+          : this.bodyOrigin,
       contentText: data.contentText.present
           ? data.contentText.value
           : this.contentText,
@@ -1843,6 +2225,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
           ..write('author: $author, ')
           ..write('summary: $summary, ')
           ..write('contentHtml: $contentHtml, ')
+          ..write('bodyOrigin: $bodyOrigin, ')
           ..write('contentText: $contentText, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('mediaType: $mediaType, ')
@@ -1873,6 +2256,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
     author,
     summary,
     contentHtml,
+    bodyOrigin,
     contentText,
     imageUrl,
     mediaType,
@@ -1902,6 +2286,7 @@ class ArticleRow extends DataClass implements Insertable<ArticleRow> {
           other.author == this.author &&
           other.summary == this.summary &&
           other.contentHtml == this.contentHtml &&
+          other.bodyOrigin == this.bodyOrigin &&
           other.contentText == this.contentText &&
           other.imageUrl == this.imageUrl &&
           other.mediaType == this.mediaType &&
@@ -1929,6 +2314,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
   final Value<String?> author;
   final Value<String> summary;
   final Value<String?> contentHtml;
+  final Value<String> bodyOrigin;
   final Value<String> contentText;
   final Value<String?> imageUrl;
   final Value<String> mediaType;
@@ -1955,6 +2341,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
     this.author = const Value.absent(),
     this.summary = const Value.absent(),
     this.contentHtml = const Value.absent(),
+    this.bodyOrigin = const Value.absent(),
     this.contentText = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.mediaType = const Value.absent(),
@@ -1982,6 +2369,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
     this.author = const Value.absent(),
     this.summary = const Value.absent(),
     this.contentHtml = const Value.absent(),
+    this.bodyOrigin = const Value.absent(),
     this.contentText = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.mediaType = const Value.absent(),
@@ -2014,6 +2402,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
     Expression<String>? author,
     Expression<String>? summary,
     Expression<String>? contentHtml,
+    Expression<String>? bodyOrigin,
     Expression<String>? contentText,
     Expression<String>? imageUrl,
     Expression<String>? mediaType,
@@ -2041,6 +2430,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
       if (author != null) 'author': author,
       if (summary != null) 'summary': summary,
       if (contentHtml != null) 'content_html': contentHtml,
+      if (bodyOrigin != null) 'body_origin': bodyOrigin,
       if (contentText != null) 'content_text': contentText,
       if (imageUrl != null) 'image_url': imageUrl,
       if (mediaType != null) 'media_type': mediaType,
@@ -2070,6 +2460,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
     Value<String?>? author,
     Value<String>? summary,
     Value<String?>? contentHtml,
+    Value<String>? bodyOrigin,
     Value<String>? contentText,
     Value<String?>? imageUrl,
     Value<String>? mediaType,
@@ -2097,6 +2488,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
       author: author ?? this.author,
       summary: summary ?? this.summary,
       contentHtml: contentHtml ?? this.contentHtml,
+      bodyOrigin: bodyOrigin ?? this.bodyOrigin,
       contentText: contentText ?? this.contentText,
       imageUrl: imageUrl ?? this.imageUrl,
       mediaType: mediaType ?? this.mediaType,
@@ -2143,6 +2535,9 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
     }
     if (contentHtml.present) {
       map['content_html'] = Variable<String>(contentHtml.value);
+    }
+    if (bodyOrigin.present) {
+      map['body_origin'] = Variable<String>(bodyOrigin.value);
     }
     if (contentText.present) {
       map['content_text'] = Variable<String>(contentText.value);
@@ -2209,6 +2604,7 @@ class ArticlesCompanion extends UpdateCompanion<ArticleRow> {
           ..write('author: $author, ')
           ..write('summary: $summary, ')
           ..write('contentHtml: $contentHtml, ')
+          ..write('bodyOrigin: $bodyOrigin, ')
           ..write('contentText: $contentText, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('mediaType: $mediaType, ')
@@ -4629,6 +5025,21 @@ class $AppSettingsRowsTable extends AppSettingsRows
     requiredDuringInsert: false,
     defaultValue: const Constant(30),
   );
+  static const VerificationMeta _autoRefreshMeta = const VerificationMeta(
+    'autoRefresh',
+  );
+  @override
+  late final GeneratedColumn<bool> autoRefresh = GeneratedColumn<bool>(
+    'auto_refresh',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_refresh" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _wifiOnlyMeta = const VerificationMeta(
     'wifiOnly',
   );
@@ -4753,6 +5164,7 @@ class $AppSettingsRowsTable extends AppSettingsRows
     themeMode,
     fontScale,
     refreshMinutes,
+    autoRefresh,
     wifiOnly,
     notificationsEnabled,
     llmBaseUrl,
@@ -4798,6 +5210,15 @@ class $AppSettingsRowsTable extends AppSettingsRows
         refreshMinutes.isAcceptableOrUnknown(
           data['refresh_minutes']!,
           _refreshMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_refresh')) {
+      context.handle(
+        _autoRefreshMeta,
+        autoRefresh.isAcceptableOrUnknown(
+          data['auto_refresh']!,
+          _autoRefreshMeta,
         ),
       );
     }
@@ -4900,6 +5321,10 @@ class $AppSettingsRowsTable extends AppSettingsRows
         DriftSqlType.int,
         data['${effectivePrefix}refresh_minutes'],
       )!,
+      autoRefresh: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_refresh'],
+      )!,
       wifiOnly: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}wifi_only'],
@@ -4950,6 +5375,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
   final String themeMode;
   final double fontScale;
   final int refreshMinutes;
+  final bool autoRefresh;
   final bool wifiOnly;
   final bool notificationsEnabled;
   final String llmBaseUrl;
@@ -4968,6 +5394,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     required this.themeMode,
     required this.fontScale,
     required this.refreshMinutes,
+    required this.autoRefresh,
     required this.wifiOnly,
     required this.notificationsEnabled,
     required this.llmBaseUrl,
@@ -4985,6 +5412,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     map['theme_mode'] = Variable<String>(themeMode);
     map['font_scale'] = Variable<double>(fontScale);
     map['refresh_minutes'] = Variable<int>(refreshMinutes);
+    map['auto_refresh'] = Variable<bool>(autoRefresh);
     map['wifi_only'] = Variable<bool>(wifiOnly);
     map['notifications_enabled'] = Variable<bool>(notificationsEnabled);
     map['llm_base_url'] = Variable<String>(llmBaseUrl);
@@ -5003,6 +5431,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       themeMode: Value(themeMode),
       fontScale: Value(fontScale),
       refreshMinutes: Value(refreshMinutes),
+      autoRefresh: Value(autoRefresh),
       wifiOnly: Value(wifiOnly),
       notificationsEnabled: Value(notificationsEnabled),
       llmBaseUrl: Value(llmBaseUrl),
@@ -5025,6 +5454,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       themeMode: serializer.fromJson<String>(json['themeMode']),
       fontScale: serializer.fromJson<double>(json['fontScale']),
       refreshMinutes: serializer.fromJson<int>(json['refreshMinutes']),
+      autoRefresh: serializer.fromJson<bool>(json['autoRefresh']),
       wifiOnly: serializer.fromJson<bool>(json['wifiOnly']),
       notificationsEnabled: serializer.fromJson<bool>(
         json['notificationsEnabled'],
@@ -5046,6 +5476,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       'themeMode': serializer.toJson<String>(themeMode),
       'fontScale': serializer.toJson<double>(fontScale),
       'refreshMinutes': serializer.toJson<int>(refreshMinutes),
+      'autoRefresh': serializer.toJson<bool>(autoRefresh),
       'wifiOnly': serializer.toJson<bool>(wifiOnly),
       'notificationsEnabled': serializer.toJson<bool>(notificationsEnabled),
       'llmBaseUrl': serializer.toJson<String>(llmBaseUrl),
@@ -5063,6 +5494,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     String? themeMode,
     double? fontScale,
     int? refreshMinutes,
+    bool? autoRefresh,
     bool? wifiOnly,
     bool? notificationsEnabled,
     String? llmBaseUrl,
@@ -5077,6 +5509,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     themeMode: themeMode ?? this.themeMode,
     fontScale: fontScale ?? this.fontScale,
     refreshMinutes: refreshMinutes ?? this.refreshMinutes,
+    autoRefresh: autoRefresh ?? this.autoRefresh,
     wifiOnly: wifiOnly ?? this.wifiOnly,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     llmBaseUrl: llmBaseUrl ?? this.llmBaseUrl,
@@ -5095,6 +5528,9 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
       refreshMinutes: data.refreshMinutes.present
           ? data.refreshMinutes.value
           : this.refreshMinutes,
+      autoRefresh: data.autoRefresh.present
+          ? data.autoRefresh.value
+          : this.autoRefresh,
       wifiOnly: data.wifiOnly.present ? data.wifiOnly.value : this.wifiOnly,
       notificationsEnabled: data.notificationsEnabled.present
           ? data.notificationsEnabled.value
@@ -5126,6 +5562,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           ..write('themeMode: $themeMode, ')
           ..write('fontScale: $fontScale, ')
           ..write('refreshMinutes: $refreshMinutes, ')
+          ..write('autoRefresh: $autoRefresh, ')
           ..write('wifiOnly: $wifiOnly, ')
           ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('llmBaseUrl: $llmBaseUrl, ')
@@ -5145,6 +5582,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
     themeMode,
     fontScale,
     refreshMinutes,
+    autoRefresh,
     wifiOnly,
     notificationsEnabled,
     llmBaseUrl,
@@ -5163,6 +5601,7 @@ class AppSettingsRow extends DataClass implements Insertable<AppSettingsRow> {
           other.themeMode == this.themeMode &&
           other.fontScale == this.fontScale &&
           other.refreshMinutes == this.refreshMinutes &&
+          other.autoRefresh == this.autoRefresh &&
           other.wifiOnly == this.wifiOnly &&
           other.notificationsEnabled == this.notificationsEnabled &&
           other.llmBaseUrl == this.llmBaseUrl &&
@@ -5179,6 +5618,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
   final Value<String> themeMode;
   final Value<double> fontScale;
   final Value<int> refreshMinutes;
+  final Value<bool> autoRefresh;
   final Value<bool> wifiOnly;
   final Value<bool> notificationsEnabled;
   final Value<String> llmBaseUrl;
@@ -5194,6 +5634,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.themeMode = const Value.absent(),
     this.fontScale = const Value.absent(),
     this.refreshMinutes = const Value.absent(),
+    this.autoRefresh = const Value.absent(),
     this.wifiOnly = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
     this.llmBaseUrl = const Value.absent(),
@@ -5210,6 +5651,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     this.themeMode = const Value.absent(),
     this.fontScale = const Value.absent(),
     this.refreshMinutes = const Value.absent(),
+    this.autoRefresh = const Value.absent(),
     this.wifiOnly = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
     this.llmBaseUrl = const Value.absent(),
@@ -5227,6 +5669,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Expression<String>? themeMode,
     Expression<double>? fontScale,
     Expression<int>? refreshMinutes,
+    Expression<bool>? autoRefresh,
     Expression<bool>? wifiOnly,
     Expression<bool>? notificationsEnabled,
     Expression<String>? llmBaseUrl,
@@ -5243,6 +5686,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       if (themeMode != null) 'theme_mode': themeMode,
       if (fontScale != null) 'font_scale': fontScale,
       if (refreshMinutes != null) 'refresh_minutes': refreshMinutes,
+      if (autoRefresh != null) 'auto_refresh': autoRefresh,
       if (wifiOnly != null) 'wifi_only': wifiOnly,
       if (notificationsEnabled != null)
         'notifications_enabled': notificationsEnabled,
@@ -5262,6 +5706,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     Value<String>? themeMode,
     Value<double>? fontScale,
     Value<int>? refreshMinutes,
+    Value<bool>? autoRefresh,
     Value<bool>? wifiOnly,
     Value<bool>? notificationsEnabled,
     Value<String>? llmBaseUrl,
@@ -5278,6 +5723,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
       themeMode: themeMode ?? this.themeMode,
       fontScale: fontScale ?? this.fontScale,
       refreshMinutes: refreshMinutes ?? this.refreshMinutes,
+      autoRefresh: autoRefresh ?? this.autoRefresh,
       wifiOnly: wifiOnly ?? this.wifiOnly,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       llmBaseUrl: llmBaseUrl ?? this.llmBaseUrl,
@@ -5305,6 +5751,9 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
     }
     if (refreshMinutes.present) {
       map['refresh_minutes'] = Variable<int>(refreshMinutes.value);
+    }
+    if (autoRefresh.present) {
+      map['auto_refresh'] = Variable<bool>(autoRefresh.value);
     }
     if (wifiOnly.present) {
       map['wifi_only'] = Variable<bool>(wifiOnly.value);
@@ -5346,6 +5795,7 @@ class AppSettingsRowsCompanion extends UpdateCompanion<AppSettingsRow> {
           ..write('themeMode: $themeMode, ')
           ..write('fontScale: $fontScale, ')
           ..write('refreshMinutes: $refreshMinutes, ')
+          ..write('autoRefresh: $autoRefresh, ')
           ..write('wifiOnly: $wifiOnly, ')
           ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('llmBaseUrl: $llmBaseUrl, ')
@@ -8900,6 +9350,2551 @@ class CommentJobItemsCompanion extends UpdateCompanion<CommentJobItemRow> {
   }
 }
 
+class $PluginsTable extends Plugins with TableInfo<$PluginsTable, PluginRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PluginsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _manifestJsonMeta = const VerificationMeta(
+    'manifestJson',
+  );
+  @override
+  late final GeneratedColumn<String> manifestJson = GeneratedColumn<String>(
+    'manifest_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updateUrlMeta = const VerificationMeta(
+    'updateUrl',
+  );
+  @override
+  late final GeneratedColumn<String> updateUrl = GeneratedColumn<String>(
+    'update_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shareUpdateUrlMeta = const VerificationMeta(
+    'shareUpdateUrl',
+  );
+  @override
+  late final GeneratedColumn<bool> shareUpdateUrl = GeneratedColumn<bool>(
+    'share_update_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("share_update_url" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _autoUpdateMeta = const VerificationMeta(
+    'autoUpdate',
+  );
+  @override
+  late final GeneratedColumn<bool> autoUpdate = GeneratedColumn<bool>(
+    'auto_update',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_update" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _previousManifestJsonMeta =
+      const VerificationMeta('previousManifestJson');
+  @override
+  late final GeneratedColumn<String> previousManifestJson =
+      GeneratedColumn<String>(
+        'previous_manifest_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _previousVersionMeta = const VerificationMeta(
+    'previousVersion',
+  );
+  @override
+  late final GeneratedColumn<String> previousVersion = GeneratedColumn<String>(
+    'previous_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastModifiedMeta = const VerificationMeta(
+    'lastModified',
+  );
+  @override
+  late final GeneratedColumn<String> lastModified = GeneratedColumn<String>(
+    'last_modified',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastCheckedAtMeta = const VerificationMeta(
+    'lastCheckedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastCheckedAt =
+      GeneratedColumn<DateTime>(
+        'last_checked_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _candidateManifestJsonMeta =
+      const VerificationMeta('candidateManifestJson');
+  @override
+  late final GeneratedColumn<String> candidateManifestJson =
+      GeneratedColumn<String>(
+        'candidate_manifest_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _candidateUpdateUrlMeta =
+      const VerificationMeta('candidateUpdateUrl');
+  @override
+  late final GeneratedColumn<String> candidateUpdateUrl =
+      GeneratedColumn<String>(
+        'candidate_update_url',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _candidateEtagMeta = const VerificationMeta(
+    'candidateEtag',
+  );
+  @override
+  late final GeneratedColumn<String> candidateEtag = GeneratedColumn<String>(
+    'candidate_etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _candidateLastModifiedMeta =
+      const VerificationMeta('candidateLastModified');
+  @override
+  late final GeneratedColumn<String> candidateLastModified =
+      GeneratedColumn<String>(
+        'candidate_last_modified',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _blockedVersionMeta = const VerificationMeta(
+    'blockedVersion',
+  );
+  @override
+  late final GeneratedColumn<String> blockedVersion = GeneratedColumn<String>(
+    'blocked_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    manifestJson,
+    version,
+    sourceType,
+    updateUrl,
+    shareUpdateUrl,
+    autoUpdate,
+    enabled,
+    previousManifestJson,
+    previousVersion,
+    etag,
+    lastModified,
+    lastCheckedAt,
+    lastError,
+    candidateManifestJson,
+    candidateUpdateUrl,
+    candidateEtag,
+    candidateLastModified,
+    blockedVersion,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plugins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PluginRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('manifest_json')) {
+      context.handle(
+        _manifestJsonMeta,
+        manifestJson.isAcceptableOrUnknown(
+          data['manifest_json']!,
+          _manifestJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_manifestJsonMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceTypeMeta);
+    }
+    if (data.containsKey('update_url')) {
+      context.handle(
+        _updateUrlMeta,
+        updateUrl.isAcceptableOrUnknown(data['update_url']!, _updateUrlMeta),
+      );
+    }
+    if (data.containsKey('share_update_url')) {
+      context.handle(
+        _shareUpdateUrlMeta,
+        shareUpdateUrl.isAcceptableOrUnknown(
+          data['share_update_url']!,
+          _shareUpdateUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_update')) {
+      context.handle(
+        _autoUpdateMeta,
+        autoUpdate.isAcceptableOrUnknown(data['auto_update']!, _autoUpdateMeta),
+      );
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('previous_manifest_json')) {
+      context.handle(
+        _previousManifestJsonMeta,
+        previousManifestJson.isAcceptableOrUnknown(
+          data['previous_manifest_json']!,
+          _previousManifestJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('previous_version')) {
+      context.handle(
+        _previousVersionMeta,
+        previousVersion.isAcceptableOrUnknown(
+          data['previous_version']!,
+          _previousVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+        _lastModifiedMeta,
+        lastModified.isAcceptableOrUnknown(
+          data['last_modified']!,
+          _lastModifiedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_checked_at')) {
+      context.handle(
+        _lastCheckedAtMeta,
+        lastCheckedAt.isAcceptableOrUnknown(
+          data['last_checked_at']!,
+          _lastCheckedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('candidate_manifest_json')) {
+      context.handle(
+        _candidateManifestJsonMeta,
+        candidateManifestJson.isAcceptableOrUnknown(
+          data['candidate_manifest_json']!,
+          _candidateManifestJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('candidate_update_url')) {
+      context.handle(
+        _candidateUpdateUrlMeta,
+        candidateUpdateUrl.isAcceptableOrUnknown(
+          data['candidate_update_url']!,
+          _candidateUpdateUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('candidate_etag')) {
+      context.handle(
+        _candidateEtagMeta,
+        candidateEtag.isAcceptableOrUnknown(
+          data['candidate_etag']!,
+          _candidateEtagMeta,
+        ),
+      );
+    }
+    if (data.containsKey('candidate_last_modified')) {
+      context.handle(
+        _candidateLastModifiedMeta,
+        candidateLastModified.isAcceptableOrUnknown(
+          data['candidate_last_modified']!,
+          _candidateLastModifiedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('blocked_version')) {
+      context.handle(
+        _blockedVersionMeta,
+        blockedVersion.isAcceptableOrUnknown(
+          data['blocked_version']!,
+          _blockedVersionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PluginRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PluginRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      manifestJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manifest_json'],
+      )!,
+      version: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version'],
+      )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
+      updateUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}update_url'],
+      ),
+      shareUpdateUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}share_update_url'],
+      )!,
+      autoUpdate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_update'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      previousManifestJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_manifest_json'],
+      ),
+      previousVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}previous_version'],
+      ),
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      ),
+      lastModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_modified'],
+      ),
+      lastCheckedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_checked_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      candidateManifestJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}candidate_manifest_json'],
+      ),
+      candidateUpdateUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}candidate_update_url'],
+      ),
+      candidateEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}candidate_etag'],
+      ),
+      candidateLastModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}candidate_last_modified'],
+      ),
+      blockedVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}blocked_version'],
+      ),
+    );
+  }
+
+  @override
+  $PluginsTable createAlias(String alias) {
+    return $PluginsTable(attachedDatabase, alias);
+  }
+}
+
+class PluginRow extends DataClass implements Insertable<PluginRow> {
+  final String id;
+  final String manifestJson;
+  final String version;
+  final String sourceType;
+  final String? updateUrl;
+
+  /// Device-level opt-in: only explicitly declared public links may sync.
+  final bool shareUpdateUrl;
+  final bool autoUpdate;
+
+  /// Device-local trust, not synchronized as permission.
+  final bool enabled;
+  final String? previousManifestJson;
+  final String? previousVersion;
+  final String? etag;
+  final String? lastModified;
+  final DateTime? lastCheckedAt;
+  final String? lastError;
+  final String? candidateManifestJson;
+  final String? candidateUpdateUrl;
+  final String? candidateEtag;
+  final String? candidateLastModified;
+  final String? blockedVersion;
+  const PluginRow({
+    required this.id,
+    required this.manifestJson,
+    required this.version,
+    required this.sourceType,
+    this.updateUrl,
+    required this.shareUpdateUrl,
+    required this.autoUpdate,
+    required this.enabled,
+    this.previousManifestJson,
+    this.previousVersion,
+    this.etag,
+    this.lastModified,
+    this.lastCheckedAt,
+    this.lastError,
+    this.candidateManifestJson,
+    this.candidateUpdateUrl,
+    this.candidateEtag,
+    this.candidateLastModified,
+    this.blockedVersion,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['manifest_json'] = Variable<String>(manifestJson);
+    map['version'] = Variable<String>(version);
+    map['source_type'] = Variable<String>(sourceType);
+    if (!nullToAbsent || updateUrl != null) {
+      map['update_url'] = Variable<String>(updateUrl);
+    }
+    map['share_update_url'] = Variable<bool>(shareUpdateUrl);
+    map['auto_update'] = Variable<bool>(autoUpdate);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || previousManifestJson != null) {
+      map['previous_manifest_json'] = Variable<String>(previousManifestJson);
+    }
+    if (!nullToAbsent || previousVersion != null) {
+      map['previous_version'] = Variable<String>(previousVersion);
+    }
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
+    if (!nullToAbsent || lastModified != null) {
+      map['last_modified'] = Variable<String>(lastModified);
+    }
+    if (!nullToAbsent || lastCheckedAt != null) {
+      map['last_checked_at'] = Variable<DateTime>(lastCheckedAt);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || candidateManifestJson != null) {
+      map['candidate_manifest_json'] = Variable<String>(candidateManifestJson);
+    }
+    if (!nullToAbsent || candidateUpdateUrl != null) {
+      map['candidate_update_url'] = Variable<String>(candidateUpdateUrl);
+    }
+    if (!nullToAbsent || candidateEtag != null) {
+      map['candidate_etag'] = Variable<String>(candidateEtag);
+    }
+    if (!nullToAbsent || candidateLastModified != null) {
+      map['candidate_last_modified'] = Variable<String>(candidateLastModified);
+    }
+    if (!nullToAbsent || blockedVersion != null) {
+      map['blocked_version'] = Variable<String>(blockedVersion);
+    }
+    return map;
+  }
+
+  PluginsCompanion toCompanion(bool nullToAbsent) {
+    return PluginsCompanion(
+      id: Value(id),
+      manifestJson: Value(manifestJson),
+      version: Value(version),
+      sourceType: Value(sourceType),
+      updateUrl: updateUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updateUrl),
+      shareUpdateUrl: Value(shareUpdateUrl),
+      autoUpdate: Value(autoUpdate),
+      enabled: Value(enabled),
+      previousManifestJson: previousManifestJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousManifestJson),
+      previousVersion: previousVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(previousVersion),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      lastModified: lastModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastModified),
+      lastCheckedAt: lastCheckedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastCheckedAt),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      candidateManifestJson: candidateManifestJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(candidateManifestJson),
+      candidateUpdateUrl: candidateUpdateUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(candidateUpdateUrl),
+      candidateEtag: candidateEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(candidateEtag),
+      candidateLastModified: candidateLastModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(candidateLastModified),
+      blockedVersion: blockedVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(blockedVersion),
+    );
+  }
+
+  factory PluginRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PluginRow(
+      id: serializer.fromJson<String>(json['id']),
+      manifestJson: serializer.fromJson<String>(json['manifestJson']),
+      version: serializer.fromJson<String>(json['version']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      updateUrl: serializer.fromJson<String?>(json['updateUrl']),
+      shareUpdateUrl: serializer.fromJson<bool>(json['shareUpdateUrl']),
+      autoUpdate: serializer.fromJson<bool>(json['autoUpdate']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      previousManifestJson: serializer.fromJson<String?>(
+        json['previousManifestJson'],
+      ),
+      previousVersion: serializer.fromJson<String?>(json['previousVersion']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      lastModified: serializer.fromJson<String?>(json['lastModified']),
+      lastCheckedAt: serializer.fromJson<DateTime?>(json['lastCheckedAt']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      candidateManifestJson: serializer.fromJson<String?>(
+        json['candidateManifestJson'],
+      ),
+      candidateUpdateUrl: serializer.fromJson<String?>(
+        json['candidateUpdateUrl'],
+      ),
+      candidateEtag: serializer.fromJson<String?>(json['candidateEtag']),
+      candidateLastModified: serializer.fromJson<String?>(
+        json['candidateLastModified'],
+      ),
+      blockedVersion: serializer.fromJson<String?>(json['blockedVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'manifestJson': serializer.toJson<String>(manifestJson),
+      'version': serializer.toJson<String>(version),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'updateUrl': serializer.toJson<String?>(updateUrl),
+      'shareUpdateUrl': serializer.toJson<bool>(shareUpdateUrl),
+      'autoUpdate': serializer.toJson<bool>(autoUpdate),
+      'enabled': serializer.toJson<bool>(enabled),
+      'previousManifestJson': serializer.toJson<String?>(previousManifestJson),
+      'previousVersion': serializer.toJson<String?>(previousVersion),
+      'etag': serializer.toJson<String?>(etag),
+      'lastModified': serializer.toJson<String?>(lastModified),
+      'lastCheckedAt': serializer.toJson<DateTime?>(lastCheckedAt),
+      'lastError': serializer.toJson<String?>(lastError),
+      'candidateManifestJson': serializer.toJson<String?>(
+        candidateManifestJson,
+      ),
+      'candidateUpdateUrl': serializer.toJson<String?>(candidateUpdateUrl),
+      'candidateEtag': serializer.toJson<String?>(candidateEtag),
+      'candidateLastModified': serializer.toJson<String?>(
+        candidateLastModified,
+      ),
+      'blockedVersion': serializer.toJson<String?>(blockedVersion),
+    };
+  }
+
+  PluginRow copyWith({
+    String? id,
+    String? manifestJson,
+    String? version,
+    String? sourceType,
+    Value<String?> updateUrl = const Value.absent(),
+    bool? shareUpdateUrl,
+    bool? autoUpdate,
+    bool? enabled,
+    Value<String?> previousManifestJson = const Value.absent(),
+    Value<String?> previousVersion = const Value.absent(),
+    Value<String?> etag = const Value.absent(),
+    Value<String?> lastModified = const Value.absent(),
+    Value<DateTime?> lastCheckedAt = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+    Value<String?> candidateManifestJson = const Value.absent(),
+    Value<String?> candidateUpdateUrl = const Value.absent(),
+    Value<String?> candidateEtag = const Value.absent(),
+    Value<String?> candidateLastModified = const Value.absent(),
+    Value<String?> blockedVersion = const Value.absent(),
+  }) => PluginRow(
+    id: id ?? this.id,
+    manifestJson: manifestJson ?? this.manifestJson,
+    version: version ?? this.version,
+    sourceType: sourceType ?? this.sourceType,
+    updateUrl: updateUrl.present ? updateUrl.value : this.updateUrl,
+    shareUpdateUrl: shareUpdateUrl ?? this.shareUpdateUrl,
+    autoUpdate: autoUpdate ?? this.autoUpdate,
+    enabled: enabled ?? this.enabled,
+    previousManifestJson: previousManifestJson.present
+        ? previousManifestJson.value
+        : this.previousManifestJson,
+    previousVersion: previousVersion.present
+        ? previousVersion.value
+        : this.previousVersion,
+    etag: etag.present ? etag.value : this.etag,
+    lastModified: lastModified.present ? lastModified.value : this.lastModified,
+    lastCheckedAt: lastCheckedAt.present
+        ? lastCheckedAt.value
+        : this.lastCheckedAt,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    candidateManifestJson: candidateManifestJson.present
+        ? candidateManifestJson.value
+        : this.candidateManifestJson,
+    candidateUpdateUrl: candidateUpdateUrl.present
+        ? candidateUpdateUrl.value
+        : this.candidateUpdateUrl,
+    candidateEtag: candidateEtag.present
+        ? candidateEtag.value
+        : this.candidateEtag,
+    candidateLastModified: candidateLastModified.present
+        ? candidateLastModified.value
+        : this.candidateLastModified,
+    blockedVersion: blockedVersion.present
+        ? blockedVersion.value
+        : this.blockedVersion,
+  );
+  PluginRow copyWithCompanion(PluginsCompanion data) {
+    return PluginRow(
+      id: data.id.present ? data.id.value : this.id,
+      manifestJson: data.manifestJson.present
+          ? data.manifestJson.value
+          : this.manifestJson,
+      version: data.version.present ? data.version.value : this.version,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
+      updateUrl: data.updateUrl.present ? data.updateUrl.value : this.updateUrl,
+      shareUpdateUrl: data.shareUpdateUrl.present
+          ? data.shareUpdateUrl.value
+          : this.shareUpdateUrl,
+      autoUpdate: data.autoUpdate.present
+          ? data.autoUpdate.value
+          : this.autoUpdate,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      previousManifestJson: data.previousManifestJson.present
+          ? data.previousManifestJson.value
+          : this.previousManifestJson,
+      previousVersion: data.previousVersion.present
+          ? data.previousVersion.value
+          : this.previousVersion,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+      lastCheckedAt: data.lastCheckedAt.present
+          ? data.lastCheckedAt.value
+          : this.lastCheckedAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      candidateManifestJson: data.candidateManifestJson.present
+          ? data.candidateManifestJson.value
+          : this.candidateManifestJson,
+      candidateUpdateUrl: data.candidateUpdateUrl.present
+          ? data.candidateUpdateUrl.value
+          : this.candidateUpdateUrl,
+      candidateEtag: data.candidateEtag.present
+          ? data.candidateEtag.value
+          : this.candidateEtag,
+      candidateLastModified: data.candidateLastModified.present
+          ? data.candidateLastModified.value
+          : this.candidateLastModified,
+      blockedVersion: data.blockedVersion.present
+          ? data.blockedVersion.value
+          : this.blockedVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PluginRow(')
+          ..write('id: $id, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('version: $version, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('updateUrl: $updateUrl, ')
+          ..write('shareUpdateUrl: $shareUpdateUrl, ')
+          ..write('autoUpdate: $autoUpdate, ')
+          ..write('enabled: $enabled, ')
+          ..write('previousManifestJson: $previousManifestJson, ')
+          ..write('previousVersion: $previousVersion, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('lastCheckedAt: $lastCheckedAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('candidateManifestJson: $candidateManifestJson, ')
+          ..write('candidateUpdateUrl: $candidateUpdateUrl, ')
+          ..write('candidateEtag: $candidateEtag, ')
+          ..write('candidateLastModified: $candidateLastModified, ')
+          ..write('blockedVersion: $blockedVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    manifestJson,
+    version,
+    sourceType,
+    updateUrl,
+    shareUpdateUrl,
+    autoUpdate,
+    enabled,
+    previousManifestJson,
+    previousVersion,
+    etag,
+    lastModified,
+    lastCheckedAt,
+    lastError,
+    candidateManifestJson,
+    candidateUpdateUrl,
+    candidateEtag,
+    candidateLastModified,
+    blockedVersion,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PluginRow &&
+          other.id == this.id &&
+          other.manifestJson == this.manifestJson &&
+          other.version == this.version &&
+          other.sourceType == this.sourceType &&
+          other.updateUrl == this.updateUrl &&
+          other.shareUpdateUrl == this.shareUpdateUrl &&
+          other.autoUpdate == this.autoUpdate &&
+          other.enabled == this.enabled &&
+          other.previousManifestJson == this.previousManifestJson &&
+          other.previousVersion == this.previousVersion &&
+          other.etag == this.etag &&
+          other.lastModified == this.lastModified &&
+          other.lastCheckedAt == this.lastCheckedAt &&
+          other.lastError == this.lastError &&
+          other.candidateManifestJson == this.candidateManifestJson &&
+          other.candidateUpdateUrl == this.candidateUpdateUrl &&
+          other.candidateEtag == this.candidateEtag &&
+          other.candidateLastModified == this.candidateLastModified &&
+          other.blockedVersion == this.blockedVersion);
+}
+
+class PluginsCompanion extends UpdateCompanion<PluginRow> {
+  final Value<String> id;
+  final Value<String> manifestJson;
+  final Value<String> version;
+  final Value<String> sourceType;
+  final Value<String?> updateUrl;
+  final Value<bool> shareUpdateUrl;
+  final Value<bool> autoUpdate;
+  final Value<bool> enabled;
+  final Value<String?> previousManifestJson;
+  final Value<String?> previousVersion;
+  final Value<String?> etag;
+  final Value<String?> lastModified;
+  final Value<DateTime?> lastCheckedAt;
+  final Value<String?> lastError;
+  final Value<String?> candidateManifestJson;
+  final Value<String?> candidateUpdateUrl;
+  final Value<String?> candidateEtag;
+  final Value<String?> candidateLastModified;
+  final Value<String?> blockedVersion;
+  final Value<int> rowid;
+  const PluginsCompanion({
+    this.id = const Value.absent(),
+    this.manifestJson = const Value.absent(),
+    this.version = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.updateUrl = const Value.absent(),
+    this.shareUpdateUrl = const Value.absent(),
+    this.autoUpdate = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.previousManifestJson = const Value.absent(),
+    this.previousVersion = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.lastCheckedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.candidateManifestJson = const Value.absent(),
+    this.candidateUpdateUrl = const Value.absent(),
+    this.candidateEtag = const Value.absent(),
+    this.candidateLastModified = const Value.absent(),
+    this.blockedVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PluginsCompanion.insert({
+    required String id,
+    required String manifestJson,
+    required String version,
+    required String sourceType,
+    this.updateUrl = const Value.absent(),
+    this.shareUpdateUrl = const Value.absent(),
+    this.autoUpdate = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.previousManifestJson = const Value.absent(),
+    this.previousVersion = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.lastCheckedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.candidateManifestJson = const Value.absent(),
+    this.candidateUpdateUrl = const Value.absent(),
+    this.candidateEtag = const Value.absent(),
+    this.candidateLastModified = const Value.absent(),
+    this.blockedVersion = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       manifestJson = Value(manifestJson),
+       version = Value(version),
+       sourceType = Value(sourceType);
+  static Insertable<PluginRow> custom({
+    Expression<String>? id,
+    Expression<String>? manifestJson,
+    Expression<String>? version,
+    Expression<String>? sourceType,
+    Expression<String>? updateUrl,
+    Expression<bool>? shareUpdateUrl,
+    Expression<bool>? autoUpdate,
+    Expression<bool>? enabled,
+    Expression<String>? previousManifestJson,
+    Expression<String>? previousVersion,
+    Expression<String>? etag,
+    Expression<String>? lastModified,
+    Expression<DateTime>? lastCheckedAt,
+    Expression<String>? lastError,
+    Expression<String>? candidateManifestJson,
+    Expression<String>? candidateUpdateUrl,
+    Expression<String>? candidateEtag,
+    Expression<String>? candidateLastModified,
+    Expression<String>? blockedVersion,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (manifestJson != null) 'manifest_json': manifestJson,
+      if (version != null) 'version': version,
+      if (sourceType != null) 'source_type': sourceType,
+      if (updateUrl != null) 'update_url': updateUrl,
+      if (shareUpdateUrl != null) 'share_update_url': shareUpdateUrl,
+      if (autoUpdate != null) 'auto_update': autoUpdate,
+      if (enabled != null) 'enabled': enabled,
+      if (previousManifestJson != null)
+        'previous_manifest_json': previousManifestJson,
+      if (previousVersion != null) 'previous_version': previousVersion,
+      if (etag != null) 'etag': etag,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (lastCheckedAt != null) 'last_checked_at': lastCheckedAt,
+      if (lastError != null) 'last_error': lastError,
+      if (candidateManifestJson != null)
+        'candidate_manifest_json': candidateManifestJson,
+      if (candidateUpdateUrl != null)
+        'candidate_update_url': candidateUpdateUrl,
+      if (candidateEtag != null) 'candidate_etag': candidateEtag,
+      if (candidateLastModified != null)
+        'candidate_last_modified': candidateLastModified,
+      if (blockedVersion != null) 'blocked_version': blockedVersion,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PluginsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? manifestJson,
+    Value<String>? version,
+    Value<String>? sourceType,
+    Value<String?>? updateUrl,
+    Value<bool>? shareUpdateUrl,
+    Value<bool>? autoUpdate,
+    Value<bool>? enabled,
+    Value<String?>? previousManifestJson,
+    Value<String?>? previousVersion,
+    Value<String?>? etag,
+    Value<String?>? lastModified,
+    Value<DateTime?>? lastCheckedAt,
+    Value<String?>? lastError,
+    Value<String?>? candidateManifestJson,
+    Value<String?>? candidateUpdateUrl,
+    Value<String?>? candidateEtag,
+    Value<String?>? candidateLastModified,
+    Value<String?>? blockedVersion,
+    Value<int>? rowid,
+  }) {
+    return PluginsCompanion(
+      id: id ?? this.id,
+      manifestJson: manifestJson ?? this.manifestJson,
+      version: version ?? this.version,
+      sourceType: sourceType ?? this.sourceType,
+      updateUrl: updateUrl ?? this.updateUrl,
+      shareUpdateUrl: shareUpdateUrl ?? this.shareUpdateUrl,
+      autoUpdate: autoUpdate ?? this.autoUpdate,
+      enabled: enabled ?? this.enabled,
+      previousManifestJson: previousManifestJson ?? this.previousManifestJson,
+      previousVersion: previousVersion ?? this.previousVersion,
+      etag: etag ?? this.etag,
+      lastModified: lastModified ?? this.lastModified,
+      lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+      lastError: lastError ?? this.lastError,
+      candidateManifestJson:
+          candidateManifestJson ?? this.candidateManifestJson,
+      candidateUpdateUrl: candidateUpdateUrl ?? this.candidateUpdateUrl,
+      candidateEtag: candidateEtag ?? this.candidateEtag,
+      candidateLastModified:
+          candidateLastModified ?? this.candidateLastModified,
+      blockedVersion: blockedVersion ?? this.blockedVersion,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (manifestJson.present) {
+      map['manifest_json'] = Variable<String>(manifestJson.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (updateUrl.present) {
+      map['update_url'] = Variable<String>(updateUrl.value);
+    }
+    if (shareUpdateUrl.present) {
+      map['share_update_url'] = Variable<bool>(shareUpdateUrl.value);
+    }
+    if (autoUpdate.present) {
+      map['auto_update'] = Variable<bool>(autoUpdate.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (previousManifestJson.present) {
+      map['previous_manifest_json'] = Variable<String>(
+        previousManifestJson.value,
+      );
+    }
+    if (previousVersion.present) {
+      map['previous_version'] = Variable<String>(previousVersion.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<String>(lastModified.value);
+    }
+    if (lastCheckedAt.present) {
+      map['last_checked_at'] = Variable<DateTime>(lastCheckedAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (candidateManifestJson.present) {
+      map['candidate_manifest_json'] = Variable<String>(
+        candidateManifestJson.value,
+      );
+    }
+    if (candidateUpdateUrl.present) {
+      map['candidate_update_url'] = Variable<String>(candidateUpdateUrl.value);
+    }
+    if (candidateEtag.present) {
+      map['candidate_etag'] = Variable<String>(candidateEtag.value);
+    }
+    if (candidateLastModified.present) {
+      map['candidate_last_modified'] = Variable<String>(
+        candidateLastModified.value,
+      );
+    }
+    if (blockedVersion.present) {
+      map['blocked_version'] = Variable<String>(blockedVersion.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PluginsCompanion(')
+          ..write('id: $id, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('version: $version, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('updateUrl: $updateUrl, ')
+          ..write('shareUpdateUrl: $shareUpdateUrl, ')
+          ..write('autoUpdate: $autoUpdate, ')
+          ..write('enabled: $enabled, ')
+          ..write('previousManifestJson: $previousManifestJson, ')
+          ..write('previousVersion: $previousVersion, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('lastCheckedAt: $lastCheckedAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('candidateManifestJson: $candidateManifestJson, ')
+          ..write('candidateUpdateUrl: $candidateUpdateUrl, ')
+          ..write('candidateEtag: $candidateEtag, ')
+          ..write('candidateLastModified: $candidateLastModified, ')
+          ..write('blockedVersion: $blockedVersion, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PluginIndexesTable extends PluginIndexes
+    with TableInfo<$PluginIndexesTable, PluginIndexRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PluginIndexesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _manifestJsonMeta = const VerificationMeta(
+    'manifestJson',
+  );
+  @override
+  late final GeneratedColumn<String> manifestJson = GeneratedColumn<String>(
+    'manifest_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastModifiedMeta = const VerificationMeta(
+    'lastModified',
+  );
+  @override
+  late final GeneratedColumn<String> lastModified = GeneratedColumn<String>(
+    'last_modified',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastCheckedAtMeta = const VerificationMeta(
+    'lastCheckedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastCheckedAt =
+      GeneratedColumn<DateTime>(
+        'last_checked_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    url,
+    manifestJson,
+    etag,
+    lastModified,
+    lastCheckedAt,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plugin_indexes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PluginIndexRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('manifest_json')) {
+      context.handle(
+        _manifestJsonMeta,
+        manifestJson.isAcceptableOrUnknown(
+          data['manifest_json']!,
+          _manifestJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_manifestJsonMeta);
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('last_modified')) {
+      context.handle(
+        _lastModifiedMeta,
+        lastModified.isAcceptableOrUnknown(
+          data['last_modified']!,
+          _lastModifiedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_checked_at')) {
+      context.handle(
+        _lastCheckedAtMeta,
+        lastCheckedAt.isAcceptableOrUnknown(
+          data['last_checked_at']!,
+          _lastCheckedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {url};
+  @override
+  PluginIndexRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PluginIndexRow(
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      manifestJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manifest_json'],
+      )!,
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      ),
+      lastModified: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_modified'],
+      ),
+      lastCheckedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_checked_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $PluginIndexesTable createAlias(String alias) {
+    return $PluginIndexesTable(attachedDatabase, alias);
+  }
+}
+
+class PluginIndexRow extends DataClass implements Insertable<PluginIndexRow> {
+  final String url;
+  final String manifestJson;
+  final String? etag;
+  final String? lastModified;
+  final DateTime? lastCheckedAt;
+  final String? lastError;
+  const PluginIndexRow({
+    required this.url,
+    required this.manifestJson,
+    this.etag,
+    this.lastModified,
+    this.lastCheckedAt,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['url'] = Variable<String>(url);
+    map['manifest_json'] = Variable<String>(manifestJson);
+    if (!nullToAbsent || etag != null) {
+      map['etag'] = Variable<String>(etag);
+    }
+    if (!nullToAbsent || lastModified != null) {
+      map['last_modified'] = Variable<String>(lastModified);
+    }
+    if (!nullToAbsent || lastCheckedAt != null) {
+      map['last_checked_at'] = Variable<DateTime>(lastCheckedAt);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  PluginIndexesCompanion toCompanion(bool nullToAbsent) {
+    return PluginIndexesCompanion(
+      url: Value(url),
+      manifestJson: Value(manifestJson),
+      etag: etag == null && nullToAbsent ? const Value.absent() : Value(etag),
+      lastModified: lastModified == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastModified),
+      lastCheckedAt: lastCheckedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastCheckedAt),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory PluginIndexRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PluginIndexRow(
+      url: serializer.fromJson<String>(json['url']),
+      manifestJson: serializer.fromJson<String>(json['manifestJson']),
+      etag: serializer.fromJson<String?>(json['etag']),
+      lastModified: serializer.fromJson<String?>(json['lastModified']),
+      lastCheckedAt: serializer.fromJson<DateTime?>(json['lastCheckedAt']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'url': serializer.toJson<String>(url),
+      'manifestJson': serializer.toJson<String>(manifestJson),
+      'etag': serializer.toJson<String?>(etag),
+      'lastModified': serializer.toJson<String?>(lastModified),
+      'lastCheckedAt': serializer.toJson<DateTime?>(lastCheckedAt),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  PluginIndexRow copyWith({
+    String? url,
+    String? manifestJson,
+    Value<String?> etag = const Value.absent(),
+    Value<String?> lastModified = const Value.absent(),
+    Value<DateTime?> lastCheckedAt = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+  }) => PluginIndexRow(
+    url: url ?? this.url,
+    manifestJson: manifestJson ?? this.manifestJson,
+    etag: etag.present ? etag.value : this.etag,
+    lastModified: lastModified.present ? lastModified.value : this.lastModified,
+    lastCheckedAt: lastCheckedAt.present
+        ? lastCheckedAt.value
+        : this.lastCheckedAt,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  PluginIndexRow copyWithCompanion(PluginIndexesCompanion data) {
+    return PluginIndexRow(
+      url: data.url.present ? data.url.value : this.url,
+      manifestJson: data.manifestJson.present
+          ? data.manifestJson.value
+          : this.manifestJson,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      lastModified: data.lastModified.present
+          ? data.lastModified.value
+          : this.lastModified,
+      lastCheckedAt: data.lastCheckedAt.present
+          ? data.lastCheckedAt.value
+          : this.lastCheckedAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PluginIndexRow(')
+          ..write('url: $url, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('lastCheckedAt: $lastCheckedAt, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    url,
+    manifestJson,
+    etag,
+    lastModified,
+    lastCheckedAt,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PluginIndexRow &&
+          other.url == this.url &&
+          other.manifestJson == this.manifestJson &&
+          other.etag == this.etag &&
+          other.lastModified == this.lastModified &&
+          other.lastCheckedAt == this.lastCheckedAt &&
+          other.lastError == this.lastError);
+}
+
+class PluginIndexesCompanion extends UpdateCompanion<PluginIndexRow> {
+  final Value<String> url;
+  final Value<String> manifestJson;
+  final Value<String?> etag;
+  final Value<String?> lastModified;
+  final Value<DateTime?> lastCheckedAt;
+  final Value<String?> lastError;
+  final Value<int> rowid;
+  const PluginIndexesCompanion({
+    this.url = const Value.absent(),
+    this.manifestJson = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.lastCheckedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PluginIndexesCompanion.insert({
+    required String url,
+    required String manifestJson,
+    this.etag = const Value.absent(),
+    this.lastModified = const Value.absent(),
+    this.lastCheckedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : url = Value(url),
+       manifestJson = Value(manifestJson);
+  static Insertable<PluginIndexRow> custom({
+    Expression<String>? url,
+    Expression<String>? manifestJson,
+    Expression<String>? etag,
+    Expression<String>? lastModified,
+    Expression<DateTime>? lastCheckedAt,
+    Expression<String>? lastError,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (url != null) 'url': url,
+      if (manifestJson != null) 'manifest_json': manifestJson,
+      if (etag != null) 'etag': etag,
+      if (lastModified != null) 'last_modified': lastModified,
+      if (lastCheckedAt != null) 'last_checked_at': lastCheckedAt,
+      if (lastError != null) 'last_error': lastError,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PluginIndexesCompanion copyWith({
+    Value<String>? url,
+    Value<String>? manifestJson,
+    Value<String?>? etag,
+    Value<String?>? lastModified,
+    Value<DateTime?>? lastCheckedAt,
+    Value<String?>? lastError,
+    Value<int>? rowid,
+  }) {
+    return PluginIndexesCompanion(
+      url: url ?? this.url,
+      manifestJson: manifestJson ?? this.manifestJson,
+      etag: etag ?? this.etag,
+      lastModified: lastModified ?? this.lastModified,
+      lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+      lastError: lastError ?? this.lastError,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (manifestJson.present) {
+      map['manifest_json'] = Variable<String>(manifestJson.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (lastModified.present) {
+      map['last_modified'] = Variable<String>(lastModified.value);
+    }
+    if (lastCheckedAt.present) {
+      map['last_checked_at'] = Variable<DateTime>(lastCheckedAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PluginIndexesCompanion(')
+          ..write('url: $url, ')
+          ..write('manifestJson: $manifestJson, ')
+          ..write('etag: $etag, ')
+          ..write('lastModified: $lastModified, ')
+          ..write('lastCheckedAt: $lastCheckedAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScenesTable extends Scenes with TableInfo<$ScenesTable, SceneRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScenesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, sortOrder];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scenes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SceneRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SceneRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SceneRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $ScenesTable createAlias(String alias) {
+    return $ScenesTable(attachedDatabase, alias);
+  }
+}
+
+class SceneRow extends DataClass implements Insertable<SceneRow> {
+  final String id;
+  final String name;
+  final int sortOrder;
+  const SceneRow({
+    required this.id,
+    required this.name,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  ScenesCompanion toCompanion(bool nullToAbsent) {
+    return ScenesCompanion(
+      id: Value(id),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory SceneRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SceneRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  SceneRow copyWith({String? id, String? name, int? sortOrder}) => SceneRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  SceneRow copyWithCompanion(ScenesCompanion data) {
+    return SceneRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SceneRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SceneRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder);
+}
+
+class ScenesCompanion extends UpdateCompanion<SceneRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const ScenesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ScenesCompanion.insert({
+    required String id,
+    required String name,
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name);
+  static Insertable<SceneRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ScenesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return ScenesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScenesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SceneFeedsTable extends SceneFeeds
+    with TableInfo<$SceneFeedsTable, SceneFeed> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SceneFeedsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sceneIdMeta = const VerificationMeta(
+    'sceneId',
+  );
+  @override
+  late final GeneratedColumn<String> sceneId = GeneratedColumn<String>(
+    'scene_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scenes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _feedIdMeta = const VerificationMeta('feedId');
+  @override
+  late final GeneratedColumn<String> feedId = GeneratedColumn<String>(
+    'feed_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES feeds (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [sceneId, feedId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scene_feeds';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SceneFeed> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scene_id')) {
+      context.handle(
+        _sceneIdMeta,
+        sceneId.isAcceptableOrUnknown(data['scene_id']!, _sceneIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sceneIdMeta);
+    }
+    if (data.containsKey('feed_id')) {
+      context.handle(
+        _feedIdMeta,
+        feedId.isAcceptableOrUnknown(data['feed_id']!, _feedIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_feedIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sceneId, feedId};
+  @override
+  SceneFeed map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SceneFeed(
+      sceneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scene_id'],
+      )!,
+      feedId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SceneFeedsTable createAlias(String alias) {
+    return $SceneFeedsTable(attachedDatabase, alias);
+  }
+}
+
+class SceneFeed extends DataClass implements Insertable<SceneFeed> {
+  final String sceneId;
+  final String feedId;
+  const SceneFeed({required this.sceneId, required this.feedId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scene_id'] = Variable<String>(sceneId);
+    map['feed_id'] = Variable<String>(feedId);
+    return map;
+  }
+
+  SceneFeedsCompanion toCompanion(bool nullToAbsent) {
+    return SceneFeedsCompanion(sceneId: Value(sceneId), feedId: Value(feedId));
+  }
+
+  factory SceneFeed.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SceneFeed(
+      sceneId: serializer.fromJson<String>(json['sceneId']),
+      feedId: serializer.fromJson<String>(json['feedId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sceneId': serializer.toJson<String>(sceneId),
+      'feedId': serializer.toJson<String>(feedId),
+    };
+  }
+
+  SceneFeed copyWith({String? sceneId, String? feedId}) => SceneFeed(
+    sceneId: sceneId ?? this.sceneId,
+    feedId: feedId ?? this.feedId,
+  );
+  SceneFeed copyWithCompanion(SceneFeedsCompanion data) {
+    return SceneFeed(
+      sceneId: data.sceneId.present ? data.sceneId.value : this.sceneId,
+      feedId: data.feedId.present ? data.feedId.value : this.feedId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SceneFeed(')
+          ..write('sceneId: $sceneId, ')
+          ..write('feedId: $feedId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(sceneId, feedId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SceneFeed &&
+          other.sceneId == this.sceneId &&
+          other.feedId == this.feedId);
+}
+
+class SceneFeedsCompanion extends UpdateCompanion<SceneFeed> {
+  final Value<String> sceneId;
+  final Value<String> feedId;
+  final Value<int> rowid;
+  const SceneFeedsCompanion({
+    this.sceneId = const Value.absent(),
+    this.feedId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SceneFeedsCompanion.insert({
+    required String sceneId,
+    required String feedId,
+    this.rowid = const Value.absent(),
+  }) : sceneId = Value(sceneId),
+       feedId = Value(feedId);
+  static Insertable<SceneFeed> custom({
+    Expression<String>? sceneId,
+    Expression<String>? feedId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sceneId != null) 'scene_id': sceneId,
+      if (feedId != null) 'feed_id': feedId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SceneFeedsCompanion copyWith({
+    Value<String>? sceneId,
+    Value<String>? feedId,
+    Value<int>? rowid,
+  }) {
+    return SceneFeedsCompanion(
+      sceneId: sceneId ?? this.sceneId,
+      feedId: feedId ?? this.feedId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sceneId.present) {
+      map['scene_id'] = Variable<String>(sceneId.value);
+    }
+    if (feedId.present) {
+      map['feed_id'] = Variable<String>(feedId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SceneFeedsCompanion(')
+          ..write('sceneId: $sceneId, ')
+          ..write('feedId: $feedId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SceneSettingsTable extends SceneSettings
+    with TableInfo<$SceneSettingsTable, SceneSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SceneSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeSceneIdMeta = const VerificationMeta(
+    'activeSceneId',
+  );
+  @override
+  late final GeneratedColumn<String> activeSceneId = GeneratedColumn<String>(
+    'active_scene_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _preferencesJsonMeta = const VerificationMeta(
+    'preferencesJson',
+  );
+  @override
+  late final GeneratedColumn<String> preferencesJson = GeneratedColumn<String>(
+    'preferences_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, activeSceneId, preferencesJson];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scene_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SceneSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('active_scene_id')) {
+      context.handle(
+        _activeSceneIdMeta,
+        activeSceneId.isAcceptableOrUnknown(
+          data['active_scene_id']!,
+          _activeSceneIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('preferences_json')) {
+      context.handle(
+        _preferencesJsonMeta,
+        preferencesJson.isAcceptableOrUnknown(
+          data['preferences_json']!,
+          _preferencesJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SceneSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SceneSetting(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      activeSceneId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_scene_id'],
+      ),
+      preferencesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}preferences_json'],
+      )!,
+    );
+  }
+
+  @override
+  $SceneSettingsTable createAlias(String alias) {
+    return $SceneSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class SceneSetting extends DataClass implements Insertable<SceneSetting> {
+  final String id;
+  final String? activeSceneId;
+  final String preferencesJson;
+  const SceneSetting({
+    required this.id,
+    this.activeSceneId,
+    required this.preferencesJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || activeSceneId != null) {
+      map['active_scene_id'] = Variable<String>(activeSceneId);
+    }
+    map['preferences_json'] = Variable<String>(preferencesJson);
+    return map;
+  }
+
+  SceneSettingsCompanion toCompanion(bool nullToAbsent) {
+    return SceneSettingsCompanion(
+      id: Value(id),
+      activeSceneId: activeSceneId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeSceneId),
+      preferencesJson: Value(preferencesJson),
+    );
+  }
+
+  factory SceneSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SceneSetting(
+      id: serializer.fromJson<String>(json['id']),
+      activeSceneId: serializer.fromJson<String?>(json['activeSceneId']),
+      preferencesJson: serializer.fromJson<String>(json['preferencesJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'activeSceneId': serializer.toJson<String?>(activeSceneId),
+      'preferencesJson': serializer.toJson<String>(preferencesJson),
+    };
+  }
+
+  SceneSetting copyWith({
+    String? id,
+    Value<String?> activeSceneId = const Value.absent(),
+    String? preferencesJson,
+  }) => SceneSetting(
+    id: id ?? this.id,
+    activeSceneId: activeSceneId.present
+        ? activeSceneId.value
+        : this.activeSceneId,
+    preferencesJson: preferencesJson ?? this.preferencesJson,
+  );
+  SceneSetting copyWithCompanion(SceneSettingsCompanion data) {
+    return SceneSetting(
+      id: data.id.present ? data.id.value : this.id,
+      activeSceneId: data.activeSceneId.present
+          ? data.activeSceneId.value
+          : this.activeSceneId,
+      preferencesJson: data.preferencesJson.present
+          ? data.preferencesJson.value
+          : this.preferencesJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SceneSetting(')
+          ..write('id: $id, ')
+          ..write('activeSceneId: $activeSceneId, ')
+          ..write('preferencesJson: $preferencesJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, activeSceneId, preferencesJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SceneSetting &&
+          other.id == this.id &&
+          other.activeSceneId == this.activeSceneId &&
+          other.preferencesJson == this.preferencesJson);
+}
+
+class SceneSettingsCompanion extends UpdateCompanion<SceneSetting> {
+  final Value<String> id;
+  final Value<String?> activeSceneId;
+  final Value<String> preferencesJson;
+  final Value<int> rowid;
+  const SceneSettingsCompanion({
+    this.id = const Value.absent(),
+    this.activeSceneId = const Value.absent(),
+    this.preferencesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SceneSettingsCompanion.insert({
+    required String id,
+    this.activeSceneId = const Value.absent(),
+    this.preferencesJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<SceneSetting> custom({
+    Expression<String>? id,
+    Expression<String>? activeSceneId,
+    Expression<String>? preferencesJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (activeSceneId != null) 'active_scene_id': activeSceneId,
+      if (preferencesJson != null) 'preferences_json': preferencesJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SceneSettingsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? activeSceneId,
+    Value<String>? preferencesJson,
+    Value<int>? rowid,
+  }) {
+    return SceneSettingsCompanion(
+      id: id ?? this.id,
+      activeSceneId: activeSceneId ?? this.activeSceneId,
+      preferencesJson: preferencesJson ?? this.preferencesJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (activeSceneId.present) {
+      map['active_scene_id'] = Variable<String>(activeSceneId.value);
+    }
+    if (preferencesJson.present) {
+      map['preferences_json'] = Variable<String>(preferencesJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SceneSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('activeSceneId: $activeSceneId, ')
+          ..write('preferencesJson: $preferencesJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncedArticleReadsTable extends SyncedArticleReads
+    with TableInfo<$SyncedArticleReadsTable, SyncedArticleRead> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncedArticleReadsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<DateTime> readAt = GeneratedColumn<DateTime>(
+    'read_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, readAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'synced_article_reads';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncedArticleRead> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('read_at')) {
+      context.handle(
+        _readAtMeta,
+        readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_readAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncedArticleRead map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncedArticleRead(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      readAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}read_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncedArticleReadsTable createAlias(String alias) {
+    return $SyncedArticleReadsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncedArticleRead extends DataClass
+    implements Insertable<SyncedArticleRead> {
+  final String id;
+  final DateTime readAt;
+  const SyncedArticleRead({required this.id, required this.readAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['read_at'] = Variable<DateTime>(readAt);
+    return map;
+  }
+
+  SyncedArticleReadsCompanion toCompanion(bool nullToAbsent) {
+    return SyncedArticleReadsCompanion(id: Value(id), readAt: Value(readAt));
+  }
+
+  factory SyncedArticleRead.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncedArticleRead(
+      id: serializer.fromJson<String>(json['id']),
+      readAt: serializer.fromJson<DateTime>(json['readAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'readAt': serializer.toJson<DateTime>(readAt),
+    };
+  }
+
+  SyncedArticleRead copyWith({String? id, DateTime? readAt}) =>
+      SyncedArticleRead(id: id ?? this.id, readAt: readAt ?? this.readAt);
+  SyncedArticleRead copyWithCompanion(SyncedArticleReadsCompanion data) {
+    return SyncedArticleRead(
+      id: data.id.present ? data.id.value : this.id,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedArticleRead(')
+          ..write('id: $id, ')
+          ..write('readAt: $readAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, readAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncedArticleRead &&
+          other.id == this.id &&
+          other.readAt == this.readAt);
+}
+
+class SyncedArticleReadsCompanion extends UpdateCompanion<SyncedArticleRead> {
+  final Value<String> id;
+  final Value<DateTime> readAt;
+  final Value<int> rowid;
+  const SyncedArticleReadsCompanion({
+    this.id = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncedArticleReadsCompanion.insert({
+    required String id,
+    required DateTime readAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       readAt = Value(readAt);
+  static Insertable<SyncedArticleRead> custom({
+    Expression<String>? id,
+    Expression<DateTime>? readAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (readAt != null) 'read_at': readAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncedArticleReadsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? readAt,
+    Value<int>? rowid,
+  }) {
+    return SyncedArticleReadsCompanion(
+      id: id ?? this.id,
+      readAt: readAt ?? this.readAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (readAt.present) {
+      map['read_at'] = Variable<DateTime>(readAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncedArticleReadsCompanion(')
+          ..write('id: $id, ')
+          ..write('readAt: $readAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8923,6 +11918,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CommentJobItemsTable commentJobItems = $CommentJobItemsTable(
     this,
   );
+  late final $PluginsTable plugins = $PluginsTable(this);
+  late final $PluginIndexesTable pluginIndexes = $PluginIndexesTable(this);
+  late final $ScenesTable scenes = $ScenesTable(this);
+  late final $SceneFeedsTable sceneFeeds = $SceneFeedsTable(this);
+  late final $SceneSettingsTable sceneSettings = $SceneSettingsTable(this);
+  late final $SyncedArticleReadsTable syncedArticleReads =
+      $SyncedArticleReadsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8943,7 +11945,30 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     comments,
     commentJobs,
     commentJobItems,
+    plugins,
+    pluginIndexes,
+    scenes,
+    sceneFeeds,
+    sceneSettings,
+    syncedArticleReads,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scenes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('scene_feeds', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'feeds',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('scene_feeds', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$FeedsTableCreateCompanionBuilder =
@@ -8951,6 +11976,13 @@ typedef $$FeedsTableCreateCompanionBuilder =
       required String id,
       required String title,
       required String url,
+      Value<String> kind,
+      Value<String> identityKey,
+      Value<String?> pluginId,
+      Value<String> paramsJson,
+      Value<String> runStatus,
+      Value<int> historyPage,
+      Value<bool> historyExhausted,
       Value<String?> siteUrl,
       Value<String?> iconUrl,
       Value<DateTime?> lastFetchedAt,
@@ -8970,6 +12002,13 @@ typedef $$FeedsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> title,
       Value<String> url,
+      Value<String> kind,
+      Value<String> identityKey,
+      Value<String?> pluginId,
+      Value<String> paramsJson,
+      Value<String> runStatus,
+      Value<int> historyPage,
+      Value<bool> historyExhausted,
       Value<String?> siteUrl,
       Value<String?> iconUrl,
       Value<DateTime?> lastFetchedAt,
@@ -9006,6 +12045,24 @@ final class $$FeedsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SceneFeedsTable, List<SceneFeed>>
+  _sceneFeedsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.sceneFeeds,
+    aliasName: 'feeds__id__scene_feeds__feed_id',
+  );
+
+  $$SceneFeedsTableProcessedTableManager get sceneFeedsRefs {
+    final manager = $$SceneFeedsTableTableManager(
+      $_db,
+      $_db.sceneFeeds,
+    ).filter((f) => f.feedId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_sceneFeedsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
@@ -9028,6 +12085,41 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
 
   ColumnFilters<String> get url => $composableBuilder(
     column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get identityKey => $composableBuilder(
+    column: $table.identityKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get runStatus => $composableBuilder(
+    column: $table.runStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get historyPage => $composableBuilder(
+    column: $table.historyPage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get historyExhausted => $composableBuilder(
+    column: $table.historyExhausted,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9115,6 +12207,31 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
     );
     return f(composer);
   }
+
+  Expression<bool> sceneFeedsRefs(
+    Expression<bool> Function($$SceneFeedsTableFilterComposer f) f,
+  ) {
+    final $$SceneFeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneFeeds,
+      getReferencedColumn: (t) => t.feedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneFeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.sceneFeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FeedsTableOrderingComposer
@@ -9138,6 +12255,41 @@ class $$FeedsTableOrderingComposer
 
   ColumnOrderings<String> get url => $composableBuilder(
     column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get identityKey => $composableBuilder(
+    column: $table.identityKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pluginId => $composableBuilder(
+    column: $table.pluginId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get runStatus => $composableBuilder(
+    column: $table.runStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get historyPage => $composableBuilder(
+    column: $table.historyPage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get historyExhausted => $composableBuilder(
+    column: $table.historyExhausted,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9220,6 +12372,35 @@ class $$FeedsTableAnnotationComposer
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get identityKey => $composableBuilder(
+    column: $table.identityKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pluginId =>
+      $composableBuilder(column: $table.pluginId, builder: (column) => column);
+
+  GeneratedColumn<String> get paramsJson => $composableBuilder(
+    column: $table.paramsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get runStatus =>
+      $composableBuilder(column: $table.runStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get historyPage => $composableBuilder(
+    column: $table.historyPage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get historyExhausted => $composableBuilder(
+    column: $table.historyExhausted,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get siteUrl =>
       $composableBuilder(column: $table.siteUrl, builder: (column) => column);
 
@@ -9294,6 +12475,31 @@ class $$FeedsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> sceneFeedsRefs<T extends Object>(
+    Expression<T> Function($$SceneFeedsTableAnnotationComposer a) f,
+  ) {
+    final $$SceneFeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneFeeds,
+      getReferencedColumn: (t) => t.feedId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneFeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sceneFeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FeedsTableTableManager
@@ -9309,7 +12515,7 @@ class $$FeedsTableTableManager
           $$FeedsTableUpdateCompanionBuilder,
           (FeedRow, $$FeedsTableReferences),
           FeedRow,
-          PrefetchHooks Function({bool articlesRefs})
+          PrefetchHooks Function({bool articlesRefs, bool sceneFeedsRefs})
         > {
   $$FeedsTableTableManager(_$AppDatabase db, $FeedsTable table)
     : super(
@@ -9327,6 +12533,13 @@ class $$FeedsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> url = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> identityKey = const Value.absent(),
+                Value<String?> pluginId = const Value.absent(),
+                Value<String> paramsJson = const Value.absent(),
+                Value<String> runStatus = const Value.absent(),
+                Value<int> historyPage = const Value.absent(),
+                Value<bool> historyExhausted = const Value.absent(),
                 Value<String?> siteUrl = const Value.absent(),
                 Value<String?> iconUrl = const Value.absent(),
                 Value<DateTime?> lastFetchedAt = const Value.absent(),
@@ -9344,6 +12557,13 @@ class $$FeedsTableTableManager
                 id: id,
                 title: title,
                 url: url,
+                kind: kind,
+                identityKey: identityKey,
+                pluginId: pluginId,
+                paramsJson: paramsJson,
+                runStatus: runStatus,
+                historyPage: historyPage,
+                historyExhausted: historyExhausted,
                 siteUrl: siteUrl,
                 iconUrl: iconUrl,
                 lastFetchedAt: lastFetchedAt,
@@ -9363,6 +12583,13 @@ class $$FeedsTableTableManager
                 required String id,
                 required String title,
                 required String url,
+                Value<String> kind = const Value.absent(),
+                Value<String> identityKey = const Value.absent(),
+                Value<String?> pluginId = const Value.absent(),
+                Value<String> paramsJson = const Value.absent(),
+                Value<String> runStatus = const Value.absent(),
+                Value<int> historyPage = const Value.absent(),
+                Value<bool> historyExhausted = const Value.absent(),
                 Value<String?> siteUrl = const Value.absent(),
                 Value<String?> iconUrl = const Value.absent(),
                 Value<DateTime?> lastFetchedAt = const Value.absent(),
@@ -9380,6 +12607,13 @@ class $$FeedsTableTableManager
                 id: id,
                 title: title,
                 url: url,
+                kind: kind,
+                identityKey: identityKey,
+                pluginId: pluginId,
+                paramsJson: paramsJson,
+                runStatus: runStatus,
+                historyPage: historyPage,
+                historyExhausted: historyExhausted,
                 siteUrl: siteUrl,
                 iconUrl: iconUrl,
                 lastFetchedAt: lastFetchedAt,
@@ -9400,28 +12634,63 @@ class $$FeedsTableTableManager
                     (e.readTable(table), $$FeedsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback: ({articlesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (articlesRefs) db.articles],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (articlesRefs)
-                    await $_getPrefetchedData<FeedRow, $FeedsTable, ArticleRow>(
-                      currentTable: table,
-                      referencedTable: $$FeedsTableReferences
-                          ._articlesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$FeedsTableReferences(db, table, p0).articlesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.feedId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({articlesRefs = false, sceneFeedsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (articlesRefs) db.articles,
+                    if (sceneFeedsRefs) db.sceneFeeds,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (articlesRefs)
+                        await $_getPrefetchedData<
+                          FeedRow,
+                          $FeedsTable,
+                          ArticleRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FeedsTableReferences
+                              ._articlesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FeedsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).articlesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.feedId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (sceneFeedsRefs)
+                        await $_getPrefetchedData<
+                          FeedRow,
+                          $FeedsTable,
+                          SceneFeed
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FeedsTableReferences
+                              ._sceneFeedsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FeedsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sceneFeedsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.feedId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -9438,7 +12707,7 @@ typedef $$FeedsTableProcessedTableManager =
       $$FeedsTableUpdateCompanionBuilder,
       (FeedRow, $$FeedsTableReferences),
       FeedRow,
-      PrefetchHooks Function({bool articlesRefs})
+      PrefetchHooks Function({bool articlesRefs, bool sceneFeedsRefs})
     >;
 typedef $$ArticlesTableCreateCompanionBuilder =
     ArticlesCompanion Function({
@@ -9450,6 +12719,7 @@ typedef $$ArticlesTableCreateCompanionBuilder =
       Value<String?> author,
       Value<String> summary,
       Value<String?> contentHtml,
+      Value<String> bodyOrigin,
       Value<String> contentText,
       Value<String?> imageUrl,
       Value<String> mediaType,
@@ -9478,6 +12748,7 @@ typedef $$ArticlesTableUpdateCompanionBuilder =
       Value<String?> author,
       Value<String> summary,
       Value<String?> contentHtml,
+      Value<String> bodyOrigin,
       Value<String> contentText,
       Value<String?> imageUrl,
       Value<String> mediaType,
@@ -9560,6 +12831,11 @@ class $$ArticlesTableFilterComposer
 
   ColumnFilters<String> get contentHtml => $composableBuilder(
     column: $table.contentHtml,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bodyOrigin => $composableBuilder(
+    column: $table.bodyOrigin,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9711,6 +12987,11 @@ class $$ArticlesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get bodyOrigin => $composableBuilder(
+    column: $table.bodyOrigin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get contentText => $composableBuilder(
     column: $table.contentText,
     builder: (column) => ColumnOrderings(column),
@@ -9847,6 +13128,11 @@ class $$ArticlesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get bodyOrigin => $composableBuilder(
+    column: $table.bodyOrigin,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get contentText => $composableBuilder(
     column: $table.contentText,
     builder: (column) => column,
@@ -9973,6 +13259,7 @@ class $$ArticlesTableTableManager
                 Value<String?> author = const Value.absent(),
                 Value<String> summary = const Value.absent(),
                 Value<String?> contentHtml = const Value.absent(),
+                Value<String> bodyOrigin = const Value.absent(),
                 Value<String> contentText = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String> mediaType = const Value.absent(),
@@ -9999,6 +13286,7 @@ class $$ArticlesTableTableManager
                 author: author,
                 summary: summary,
                 contentHtml: contentHtml,
+                bodyOrigin: bodyOrigin,
                 contentText: contentText,
                 imageUrl: imageUrl,
                 mediaType: mediaType,
@@ -10027,6 +13315,7 @@ class $$ArticlesTableTableManager
                 Value<String?> author = const Value.absent(),
                 Value<String> summary = const Value.absent(),
                 Value<String?> contentHtml = const Value.absent(),
+                Value<String> bodyOrigin = const Value.absent(),
                 Value<String> contentText = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<String> mediaType = const Value.absent(),
@@ -10053,6 +13342,7 @@ class $$ArticlesTableTableManager
                 author: author,
                 summary: summary,
                 contentHtml: contentHtml,
+                bodyOrigin: bodyOrigin,
                 contentText: contentText,
                 imageUrl: imageUrl,
                 mediaType: mediaType,
@@ -11639,6 +14929,7 @@ typedef $$AppSettingsRowsTableCreateCompanionBuilder =
       Value<String> themeMode,
       Value<double> fontScale,
       Value<int> refreshMinutes,
+      Value<bool> autoRefresh,
       Value<bool> wifiOnly,
       Value<bool> notificationsEnabled,
       Value<String> llmBaseUrl,
@@ -11656,6 +14947,7 @@ typedef $$AppSettingsRowsTableUpdateCompanionBuilder =
       Value<String> themeMode,
       Value<double> fontScale,
       Value<int> refreshMinutes,
+      Value<bool> autoRefresh,
       Value<bool> wifiOnly,
       Value<bool> notificationsEnabled,
       Value<String> llmBaseUrl,
@@ -11694,6 +14986,11 @@ class $$AppSettingsRowsTableFilterComposer
 
   ColumnFilters<int> get refreshMinutes => $composableBuilder(
     column: $table.refreshMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoRefresh => $composableBuilder(
+    column: $table.autoRefresh,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11772,6 +15069,11 @@ class $$AppSettingsRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get autoRefresh => $composableBuilder(
+    column: $table.autoRefresh,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get wifiOnly => $composableBuilder(
     column: $table.wifiOnly,
     builder: (column) => ColumnOrderings(column),
@@ -11838,6 +15140,11 @@ class $$AppSettingsRowsTableAnnotationComposer
 
   GeneratedColumn<int> get refreshMinutes => $composableBuilder(
     column: $table.refreshMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get autoRefresh => $composableBuilder(
+    column: $table.autoRefresh,
     builder: (column) => column,
   );
 
@@ -11922,6 +15229,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<double> fontScale = const Value.absent(),
                 Value<int> refreshMinutes = const Value.absent(),
+                Value<bool> autoRefresh = const Value.absent(),
                 Value<bool> wifiOnly = const Value.absent(),
                 Value<bool> notificationsEnabled = const Value.absent(),
                 Value<String> llmBaseUrl = const Value.absent(),
@@ -11937,6 +15245,7 @@ class $$AppSettingsRowsTableTableManager
                 themeMode: themeMode,
                 fontScale: fontScale,
                 refreshMinutes: refreshMinutes,
+                autoRefresh: autoRefresh,
                 wifiOnly: wifiOnly,
                 notificationsEnabled: notificationsEnabled,
                 llmBaseUrl: llmBaseUrl,
@@ -11954,6 +15263,7 @@ class $$AppSettingsRowsTableTableManager
                 Value<String> themeMode = const Value.absent(),
                 Value<double> fontScale = const Value.absent(),
                 Value<int> refreshMinutes = const Value.absent(),
+                Value<bool> autoRefresh = const Value.absent(),
                 Value<bool> wifiOnly = const Value.absent(),
                 Value<bool> notificationsEnabled = const Value.absent(),
                 Value<String> llmBaseUrl = const Value.absent(),
@@ -11969,6 +15279,7 @@ class $$AppSettingsRowsTableTableManager
                 themeMode: themeMode,
                 fontScale: fontScale,
                 refreshMinutes: refreshMinutes,
+                autoRefresh: autoRefresh,
                 wifiOnly: wifiOnly,
                 notificationsEnabled: notificationsEnabled,
                 llmBaseUrl: llmBaseUrl,
@@ -14189,6 +17500,1642 @@ typedef $$CommentJobItemsTableProcessedTableManager =
       CommentJobItemRow,
       PrefetchHooks Function({bool jobId})
     >;
+typedef $$PluginsTableCreateCompanionBuilder =
+    PluginsCompanion Function({
+      required String id,
+      required String manifestJson,
+      required String version,
+      required String sourceType,
+      Value<String?> updateUrl,
+      Value<bool> shareUpdateUrl,
+      Value<bool> autoUpdate,
+      Value<bool> enabled,
+      Value<String?> previousManifestJson,
+      Value<String?> previousVersion,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<DateTime?> lastCheckedAt,
+      Value<String?> lastError,
+      Value<String?> candidateManifestJson,
+      Value<String?> candidateUpdateUrl,
+      Value<String?> candidateEtag,
+      Value<String?> candidateLastModified,
+      Value<String?> blockedVersion,
+      Value<int> rowid,
+    });
+typedef $$PluginsTableUpdateCompanionBuilder =
+    PluginsCompanion Function({
+      Value<String> id,
+      Value<String> manifestJson,
+      Value<String> version,
+      Value<String> sourceType,
+      Value<String?> updateUrl,
+      Value<bool> shareUpdateUrl,
+      Value<bool> autoUpdate,
+      Value<bool> enabled,
+      Value<String?> previousManifestJson,
+      Value<String?> previousVersion,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<DateTime?> lastCheckedAt,
+      Value<String?> lastError,
+      Value<String?> candidateManifestJson,
+      Value<String?> candidateUpdateUrl,
+      Value<String?> candidateEtag,
+      Value<String?> candidateLastModified,
+      Value<String?> blockedVersion,
+      Value<int> rowid,
+    });
+
+class $$PluginsTableFilterComposer
+    extends Composer<_$AppDatabase, $PluginsTable> {
+  $$PluginsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updateUrl => $composableBuilder(
+    column: $table.updateUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get shareUpdateUrl => $composableBuilder(
+    column: $table.shareUpdateUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get previousManifestJson => $composableBuilder(
+    column: $table.previousManifestJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get previousVersion => $composableBuilder(
+    column: $table.previousVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get candidateManifestJson => $composableBuilder(
+    column: $table.candidateManifestJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get candidateUpdateUrl => $composableBuilder(
+    column: $table.candidateUpdateUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get candidateEtag => $composableBuilder(
+    column: $table.candidateEtag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get candidateLastModified => $composableBuilder(
+    column: $table.candidateLastModified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get blockedVersion => $composableBuilder(
+    column: $table.blockedVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PluginsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PluginsTable> {
+  $$PluginsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updateUrl => $composableBuilder(
+    column: $table.updateUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get shareUpdateUrl => $composableBuilder(
+    column: $table.shareUpdateUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get previousManifestJson => $composableBuilder(
+    column: $table.previousManifestJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get previousVersion => $composableBuilder(
+    column: $table.previousVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get candidateManifestJson => $composableBuilder(
+    column: $table.candidateManifestJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get candidateUpdateUrl => $composableBuilder(
+    column: $table.candidateUpdateUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get candidateEtag => $composableBuilder(
+    column: $table.candidateEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get candidateLastModified => $composableBuilder(
+    column: $table.candidateLastModified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get blockedVersion => $composableBuilder(
+    column: $table.blockedVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PluginsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PluginsTable> {
+  $$PluginsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get updateUrl =>
+      $composableBuilder(column: $table.updateUrl, builder: (column) => column);
+
+  GeneratedColumn<bool> get shareUpdateUrl => $composableBuilder(
+    column: $table.shareUpdateUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get autoUpdate => $composableBuilder(
+    column: $table.autoUpdate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get previousManifestJson => $composableBuilder(
+    column: $table.previousManifestJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get previousVersion => $composableBuilder(
+    column: $table.previousVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get candidateManifestJson => $composableBuilder(
+    column: $table.candidateManifestJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get candidateUpdateUrl => $composableBuilder(
+    column: $table.candidateUpdateUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get candidateEtag => $composableBuilder(
+    column: $table.candidateEtag,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get candidateLastModified => $composableBuilder(
+    column: $table.candidateLastModified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get blockedVersion => $composableBuilder(
+    column: $table.blockedVersion,
+    builder: (column) => column,
+  );
+}
+
+class $$PluginsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PluginsTable,
+          PluginRow,
+          $$PluginsTableFilterComposer,
+          $$PluginsTableOrderingComposer,
+          $$PluginsTableAnnotationComposer,
+          $$PluginsTableCreateCompanionBuilder,
+          $$PluginsTableUpdateCompanionBuilder,
+          (PluginRow, BaseReferences<_$AppDatabase, $PluginsTable, PluginRow>),
+          PluginRow,
+          PrefetchHooks Function()
+        > {
+  $$PluginsTableTableManager(_$AppDatabase db, $PluginsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PluginsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PluginsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PluginsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> manifestJson = const Value.absent(),
+                Value<String> version = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<String?> updateUrl = const Value.absent(),
+                Value<bool> shareUpdateUrl = const Value.absent(),
+                Value<bool> autoUpdate = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> previousManifestJson = const Value.absent(),
+                Value<String?> previousVersion = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<DateTime?> lastCheckedAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> candidateManifestJson = const Value.absent(),
+                Value<String?> candidateUpdateUrl = const Value.absent(),
+                Value<String?> candidateEtag = const Value.absent(),
+                Value<String?> candidateLastModified = const Value.absent(),
+                Value<String?> blockedVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PluginsCompanion(
+                id: id,
+                manifestJson: manifestJson,
+                version: version,
+                sourceType: sourceType,
+                updateUrl: updateUrl,
+                shareUpdateUrl: shareUpdateUrl,
+                autoUpdate: autoUpdate,
+                enabled: enabled,
+                previousManifestJson: previousManifestJson,
+                previousVersion: previousVersion,
+                etag: etag,
+                lastModified: lastModified,
+                lastCheckedAt: lastCheckedAt,
+                lastError: lastError,
+                candidateManifestJson: candidateManifestJson,
+                candidateUpdateUrl: candidateUpdateUrl,
+                candidateEtag: candidateEtag,
+                candidateLastModified: candidateLastModified,
+                blockedVersion: blockedVersion,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String manifestJson,
+                required String version,
+                required String sourceType,
+                Value<String?> updateUrl = const Value.absent(),
+                Value<bool> shareUpdateUrl = const Value.absent(),
+                Value<bool> autoUpdate = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> previousManifestJson = const Value.absent(),
+                Value<String?> previousVersion = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<DateTime?> lastCheckedAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> candidateManifestJson = const Value.absent(),
+                Value<String?> candidateUpdateUrl = const Value.absent(),
+                Value<String?> candidateEtag = const Value.absent(),
+                Value<String?> candidateLastModified = const Value.absent(),
+                Value<String?> blockedVersion = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PluginsCompanion.insert(
+                id: id,
+                manifestJson: manifestJson,
+                version: version,
+                sourceType: sourceType,
+                updateUrl: updateUrl,
+                shareUpdateUrl: shareUpdateUrl,
+                autoUpdate: autoUpdate,
+                enabled: enabled,
+                previousManifestJson: previousManifestJson,
+                previousVersion: previousVersion,
+                etag: etag,
+                lastModified: lastModified,
+                lastCheckedAt: lastCheckedAt,
+                lastError: lastError,
+                candidateManifestJson: candidateManifestJson,
+                candidateUpdateUrl: candidateUpdateUrl,
+                candidateEtag: candidateEtag,
+                candidateLastModified: candidateLastModified,
+                blockedVersion: blockedVersion,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PluginsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PluginsTable,
+      PluginRow,
+      $$PluginsTableFilterComposer,
+      $$PluginsTableOrderingComposer,
+      $$PluginsTableAnnotationComposer,
+      $$PluginsTableCreateCompanionBuilder,
+      $$PluginsTableUpdateCompanionBuilder,
+      (PluginRow, BaseReferences<_$AppDatabase, $PluginsTable, PluginRow>),
+      PluginRow,
+      PrefetchHooks Function()
+    >;
+typedef $$PluginIndexesTableCreateCompanionBuilder =
+    PluginIndexesCompanion Function({
+      required String url,
+      required String manifestJson,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<DateTime?> lastCheckedAt,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+typedef $$PluginIndexesTableUpdateCompanionBuilder =
+    PluginIndexesCompanion Function({
+      Value<String> url,
+      Value<String> manifestJson,
+      Value<String?> etag,
+      Value<String?> lastModified,
+      Value<DateTime?> lastCheckedAt,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+
+class $$PluginIndexesTableFilterComposer
+    extends Composer<_$AppDatabase, $PluginIndexesTable> {
+  $$PluginIndexesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PluginIndexesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PluginIndexesTable> {
+  $$PluginIndexesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PluginIndexesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PluginIndexesTable> {
+  $$PluginIndexesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get manifestJson => $composableBuilder(
+    column: $table.manifestJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get lastModified => $composableBuilder(
+    column: $table.lastModified,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastCheckedAt => $composableBuilder(
+    column: $table.lastCheckedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$PluginIndexesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PluginIndexesTable,
+          PluginIndexRow,
+          $$PluginIndexesTableFilterComposer,
+          $$PluginIndexesTableOrderingComposer,
+          $$PluginIndexesTableAnnotationComposer,
+          $$PluginIndexesTableCreateCompanionBuilder,
+          $$PluginIndexesTableUpdateCompanionBuilder,
+          (
+            PluginIndexRow,
+            BaseReferences<_$AppDatabase, $PluginIndexesTable, PluginIndexRow>,
+          ),
+          PluginIndexRow,
+          PrefetchHooks Function()
+        > {
+  $$PluginIndexesTableTableManager(_$AppDatabase db, $PluginIndexesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PluginIndexesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PluginIndexesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PluginIndexesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> url = const Value.absent(),
+                Value<String> manifestJson = const Value.absent(),
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<DateTime?> lastCheckedAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PluginIndexesCompanion(
+                url: url,
+                manifestJson: manifestJson,
+                etag: etag,
+                lastModified: lastModified,
+                lastCheckedAt: lastCheckedAt,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String url,
+                required String manifestJson,
+                Value<String?> etag = const Value.absent(),
+                Value<String?> lastModified = const Value.absent(),
+                Value<DateTime?> lastCheckedAt = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PluginIndexesCompanion.insert(
+                url: url,
+                manifestJson: manifestJson,
+                etag: etag,
+                lastModified: lastModified,
+                lastCheckedAt: lastCheckedAt,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PluginIndexesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PluginIndexesTable,
+      PluginIndexRow,
+      $$PluginIndexesTableFilterComposer,
+      $$PluginIndexesTableOrderingComposer,
+      $$PluginIndexesTableAnnotationComposer,
+      $$PluginIndexesTableCreateCompanionBuilder,
+      $$PluginIndexesTableUpdateCompanionBuilder,
+      (
+        PluginIndexRow,
+        BaseReferences<_$AppDatabase, $PluginIndexesTable, PluginIndexRow>,
+      ),
+      PluginIndexRow,
+      PrefetchHooks Function()
+    >;
+typedef $$ScenesTableCreateCompanionBuilder =
+    ScenesCompanion Function({
+      required String id,
+      required String name,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$ScenesTableUpdateCompanionBuilder =
+    ScenesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+final class $$ScenesTableReferences
+    extends BaseReferences<_$AppDatabase, $ScenesTable, SceneRow> {
+  $$ScenesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SceneFeedsTable, List<SceneFeed>>
+  _sceneFeedsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.sceneFeeds,
+    aliasName: 'scenes__id__scene_feeds__scene_id',
+  );
+
+  $$SceneFeedsTableProcessedTableManager get sceneFeedsRefs {
+    final manager = $$SceneFeedsTableTableManager(
+      $_db,
+      $_db.sceneFeeds,
+    ).filter((f) => f.sceneId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_sceneFeedsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ScenesTableFilterComposer
+    extends Composer<_$AppDatabase, $ScenesTable> {
+  $$ScenesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> sceneFeedsRefs(
+    Expression<bool> Function($$SceneFeedsTableFilterComposer f) f,
+  ) {
+    final $$SceneFeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneFeeds,
+      getReferencedColumn: (t) => t.sceneId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneFeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.sceneFeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ScenesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScenesTable> {
+  $$ScenesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ScenesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScenesTable> {
+  $$ScenesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> sceneFeedsRefs<T extends Object>(
+    Expression<T> Function($$SceneFeedsTableAnnotationComposer a) f,
+  ) {
+    final $$SceneFeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sceneFeeds,
+      getReferencedColumn: (t) => t.sceneId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SceneFeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sceneFeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ScenesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScenesTable,
+          SceneRow,
+          $$ScenesTableFilterComposer,
+          $$ScenesTableOrderingComposer,
+          $$ScenesTableAnnotationComposer,
+          $$ScenesTableCreateCompanionBuilder,
+          $$ScenesTableUpdateCompanionBuilder,
+          (SceneRow, $$ScenesTableReferences),
+          SceneRow,
+          PrefetchHooks Function({bool sceneFeedsRefs})
+        > {
+  $$ScenesTableTableManager(_$AppDatabase db, $ScenesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScenesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ScenesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ScenesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScenesCompanion(
+                id: id,
+                name: name,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScenesCompanion.insert(
+                id: id,
+                name: name,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) =>
+                    (e.readTable(table), $$ScenesTableReferences(db, table, e)),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sceneFeedsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (sceneFeedsRefs) db.sceneFeeds],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (sceneFeedsRefs)
+                    await $_getPrefetchedData<
+                      SceneRow,
+                      $ScenesTable,
+                      SceneFeed
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ScenesTableReferences
+                          ._sceneFeedsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ScenesTableReferences(db, table, p0).sceneFeedsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.sceneId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ScenesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScenesTable,
+      SceneRow,
+      $$ScenesTableFilterComposer,
+      $$ScenesTableOrderingComposer,
+      $$ScenesTableAnnotationComposer,
+      $$ScenesTableCreateCompanionBuilder,
+      $$ScenesTableUpdateCompanionBuilder,
+      (SceneRow, $$ScenesTableReferences),
+      SceneRow,
+      PrefetchHooks Function({bool sceneFeedsRefs})
+    >;
+typedef $$SceneFeedsTableCreateCompanionBuilder =
+    SceneFeedsCompanion Function({
+      required String sceneId,
+      required String feedId,
+      Value<int> rowid,
+    });
+typedef $$SceneFeedsTableUpdateCompanionBuilder =
+    SceneFeedsCompanion Function({
+      Value<String> sceneId,
+      Value<String> feedId,
+      Value<int> rowid,
+    });
+
+final class $$SceneFeedsTableReferences
+    extends BaseReferences<_$AppDatabase, $SceneFeedsTable, SceneFeed> {
+  $$SceneFeedsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ScenesTable _sceneIdTable(_$AppDatabase db) =>
+      db.scenes.createAlias('scene_feeds__scene_id__scenes__id');
+
+  $$ScenesTableProcessedTableManager get sceneId {
+    final $_column = $_itemColumn<String>('scene_id')!;
+
+    final manager = $$ScenesTableTableManager(
+      $_db,
+      $_db.scenes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sceneIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FeedsTable _feedIdTable(_$AppDatabase db) =>
+      db.feeds.createAlias('scene_feeds__feed_id__feeds__id');
+
+  $$FeedsTableProcessedTableManager get feedId {
+    final $_column = $_itemColumn<String>('feed_id')!;
+
+    final manager = $$FeedsTableTableManager(
+      $_db,
+      $_db.feeds,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_feedIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SceneFeedsTableFilterComposer
+    extends Composer<_$AppDatabase, $SceneFeedsTable> {
+  $$SceneFeedsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ScenesTableFilterComposer get sceneId {
+    final $$ScenesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sceneId,
+      referencedTable: $db.scenes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScenesTableFilterComposer(
+            $db: $db,
+            $table: $db.scenes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FeedsTableFilterComposer get feedId {
+    final $$FeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SceneFeedsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SceneFeedsTable> {
+  $$SceneFeedsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ScenesTableOrderingComposer get sceneId {
+    final $$ScenesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sceneId,
+      referencedTable: $db.scenes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScenesTableOrderingComposer(
+            $db: $db,
+            $table: $db.scenes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FeedsTableOrderingComposer get feedId {
+    final $$FeedsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableOrderingComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SceneFeedsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SceneFeedsTable> {
+  $$SceneFeedsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ScenesTableAnnotationComposer get sceneId {
+    final $$ScenesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sceneId,
+      referencedTable: $db.scenes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ScenesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.scenes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FeedsTableAnnotationComposer get feedId {
+    final $$FeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.feedId,
+      referencedTable: $db.feeds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.feeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SceneFeedsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SceneFeedsTable,
+          SceneFeed,
+          $$SceneFeedsTableFilterComposer,
+          $$SceneFeedsTableOrderingComposer,
+          $$SceneFeedsTableAnnotationComposer,
+          $$SceneFeedsTableCreateCompanionBuilder,
+          $$SceneFeedsTableUpdateCompanionBuilder,
+          (SceneFeed, $$SceneFeedsTableReferences),
+          SceneFeed,
+          PrefetchHooks Function({bool sceneId, bool feedId})
+        > {
+  $$SceneFeedsTableTableManager(_$AppDatabase db, $SceneFeedsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SceneFeedsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SceneFeedsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SceneFeedsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> sceneId = const Value.absent(),
+                Value<String> feedId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SceneFeedsCompanion(
+                sceneId: sceneId,
+                feedId: feedId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sceneId,
+                required String feedId,
+                Value<int> rowid = const Value.absent(),
+              }) => SceneFeedsCompanion.insert(
+                sceneId: sceneId,
+                feedId: feedId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SceneFeedsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sceneId = false, feedId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sceneId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sceneId,
+                                referencedTable: $$SceneFeedsTableReferences
+                                    ._sceneIdTable(db),
+                                referencedColumn: $$SceneFeedsTableReferences
+                                    ._sceneIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+                    if (feedId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.feedId,
+                                referencedTable: $$SceneFeedsTableReferences
+                                    ._feedIdTable(db),
+                                referencedColumn: $$SceneFeedsTableReferences
+                                    ._feedIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SceneFeedsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SceneFeedsTable,
+      SceneFeed,
+      $$SceneFeedsTableFilterComposer,
+      $$SceneFeedsTableOrderingComposer,
+      $$SceneFeedsTableAnnotationComposer,
+      $$SceneFeedsTableCreateCompanionBuilder,
+      $$SceneFeedsTableUpdateCompanionBuilder,
+      (SceneFeed, $$SceneFeedsTableReferences),
+      SceneFeed,
+      PrefetchHooks Function({bool sceneId, bool feedId})
+    >;
+typedef $$SceneSettingsTableCreateCompanionBuilder =
+    SceneSettingsCompanion Function({
+      required String id,
+      Value<String?> activeSceneId,
+      Value<String> preferencesJson,
+      Value<int> rowid,
+    });
+typedef $$SceneSettingsTableUpdateCompanionBuilder =
+    SceneSettingsCompanion Function({
+      Value<String> id,
+      Value<String?> activeSceneId,
+      Value<String> preferencesJson,
+      Value<int> rowid,
+    });
+
+class $$SceneSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $SceneSettingsTable> {
+  $$SceneSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activeSceneId => $composableBuilder(
+    column: $table.activeSceneId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get preferencesJson => $composableBuilder(
+    column: $table.preferencesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SceneSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SceneSettingsTable> {
+  $$SceneSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activeSceneId => $composableBuilder(
+    column: $table.activeSceneId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get preferencesJson => $composableBuilder(
+    column: $table.preferencesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SceneSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SceneSettingsTable> {
+  $$SceneSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get activeSceneId => $composableBuilder(
+    column: $table.activeSceneId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get preferencesJson => $composableBuilder(
+    column: $table.preferencesJson,
+    builder: (column) => column,
+  );
+}
+
+class $$SceneSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SceneSettingsTable,
+          SceneSetting,
+          $$SceneSettingsTableFilterComposer,
+          $$SceneSettingsTableOrderingComposer,
+          $$SceneSettingsTableAnnotationComposer,
+          $$SceneSettingsTableCreateCompanionBuilder,
+          $$SceneSettingsTableUpdateCompanionBuilder,
+          (
+            SceneSetting,
+            BaseReferences<_$AppDatabase, $SceneSettingsTable, SceneSetting>,
+          ),
+          SceneSetting,
+          PrefetchHooks Function()
+        > {
+  $$SceneSettingsTableTableManager(_$AppDatabase db, $SceneSettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SceneSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SceneSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SceneSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> activeSceneId = const Value.absent(),
+                Value<String> preferencesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SceneSettingsCompanion(
+                id: id,
+                activeSceneId: activeSceneId,
+                preferencesJson: preferencesJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> activeSceneId = const Value.absent(),
+                Value<String> preferencesJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SceneSettingsCompanion.insert(
+                id: id,
+                activeSceneId: activeSceneId,
+                preferencesJson: preferencesJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SceneSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SceneSettingsTable,
+      SceneSetting,
+      $$SceneSettingsTableFilterComposer,
+      $$SceneSettingsTableOrderingComposer,
+      $$SceneSettingsTableAnnotationComposer,
+      $$SceneSettingsTableCreateCompanionBuilder,
+      $$SceneSettingsTableUpdateCompanionBuilder,
+      (
+        SceneSetting,
+        BaseReferences<_$AppDatabase, $SceneSettingsTable, SceneSetting>,
+      ),
+      SceneSetting,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncedArticleReadsTableCreateCompanionBuilder =
+    SyncedArticleReadsCompanion Function({
+      required String id,
+      required DateTime readAt,
+      Value<int> rowid,
+    });
+typedef $$SyncedArticleReadsTableUpdateCompanionBuilder =
+    SyncedArticleReadsCompanion Function({
+      Value<String> id,
+      Value<DateTime> readAt,
+      Value<int> rowid,
+    });
+
+class $$SyncedArticleReadsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncedArticleReadsTable> {
+  $$SyncedArticleReadsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncedArticleReadsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncedArticleReadsTable> {
+  $$SyncedArticleReadsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncedArticleReadsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncedArticleReadsTable> {
+  $$SyncedArticleReadsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
+}
+
+class $$SyncedArticleReadsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncedArticleReadsTable,
+          SyncedArticleRead,
+          $$SyncedArticleReadsTableFilterComposer,
+          $$SyncedArticleReadsTableOrderingComposer,
+          $$SyncedArticleReadsTableAnnotationComposer,
+          $$SyncedArticleReadsTableCreateCompanionBuilder,
+          $$SyncedArticleReadsTableUpdateCompanionBuilder,
+          (
+            SyncedArticleRead,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncedArticleReadsTable,
+              SyncedArticleRead
+            >,
+          ),
+          SyncedArticleRead,
+          PrefetchHooks Function()
+        > {
+  $$SyncedArticleReadsTableTableManager(
+    _$AppDatabase db,
+    $SyncedArticleReadsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncedArticleReadsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncedArticleReadsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncedArticleReadsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> readAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncedArticleReadsCompanion(
+                id: id,
+                readAt: readAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime readAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncedArticleReadsCompanion.insert(
+                id: id,
+                readAt: readAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncedArticleReadsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncedArticleReadsTable,
+      SyncedArticleRead,
+      $$SyncedArticleReadsTableFilterComposer,
+      $$SyncedArticleReadsTableOrderingComposer,
+      $$SyncedArticleReadsTableAnnotationComposer,
+      $$SyncedArticleReadsTableCreateCompanionBuilder,
+      $$SyncedArticleReadsTableUpdateCompanionBuilder,
+      (
+        SyncedArticleRead,
+        BaseReferences<
+          _$AppDatabase,
+          $SyncedArticleReadsTable,
+          SyncedArticleRead
+        >,
+      ),
+      SyncedArticleRead,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14223,4 +19170,16 @@ class $AppDatabaseManager {
       $$CommentJobsTableTableManager(_db, _db.commentJobs);
   $$CommentJobItemsTableTableManager get commentJobItems =>
       $$CommentJobItemsTableTableManager(_db, _db.commentJobItems);
+  $$PluginsTableTableManager get plugins =>
+      $$PluginsTableTableManager(_db, _db.plugins);
+  $$PluginIndexesTableTableManager get pluginIndexes =>
+      $$PluginIndexesTableTableManager(_db, _db.pluginIndexes);
+  $$ScenesTableTableManager get scenes =>
+      $$ScenesTableTableManager(_db, _db.scenes);
+  $$SceneFeedsTableTableManager get sceneFeeds =>
+      $$SceneFeedsTableTableManager(_db, _db.sceneFeeds);
+  $$SceneSettingsTableTableManager get sceneSettings =>
+      $$SceneSettingsTableTableManager(_db, _db.sceneSettings);
+  $$SyncedArticleReadsTableTableManager get syncedArticleReads =>
+      $$SyncedArticleReadsTableTableManager(_db, _db.syncedArticleReads);
 }
