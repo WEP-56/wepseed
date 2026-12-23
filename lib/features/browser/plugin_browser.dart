@@ -205,7 +205,17 @@ class PluginBrowserHost extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         child!,
-        if (page != null) _Session(key: ObjectKey(page), page: page),
+        // MaterialApp.builder places us above the navigator. The session
+        // needs its own overlay for tooltips, even while it is offstage.
+        if (page != null)
+          Overlay(
+            key: ValueKey(page),
+            initialEntries: [
+              OverlayEntry(
+                builder: (_) => _Session(key: ObjectKey(page), page: page),
+              ),
+            ],
+          ),
       ],
     ),
   );

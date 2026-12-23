@@ -13,9 +13,15 @@ import 'package:wepseed/features/browser/plugin_browser.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterErrorDetails? firstError;
+  FlutterError.onError = (details) {
+    firstError ??= details;
+    FlutterError.presentError(details);
+  };
   runApp(
-    const MaterialApp(
-      home: PluginBrowserHost(child: Scaffold(body: Text('WebView smoke'))),
+    MaterialApp(
+      builder: (_, child) => PluginBrowserHost(child: child!),
+      home: const Scaffold(body: Text('WebView smoke')),
     ),
   );
   WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -46,6 +52,8 @@ void main() {
       );
       repo.dispose();
       await checkSessions(PluginScheduler(db), log);
+      if (firstError != null) throw firstError!.exception;
+      await log.writeAsString('\nDone', mode: FileMode.append);
       code = 0;
     } catch (e, st) {
       await log.writeAsString('\n$e\n$st', mode: FileMode.append);
@@ -160,5 +168,4 @@ Future<void> checkSessions(PluginScheduler scheduler, File log) async {
   await visit(a, 'empty');
   await pluginBrowser.clear(a);
   await pluginBrowser.clear(b);
-  await note('Done');
 }

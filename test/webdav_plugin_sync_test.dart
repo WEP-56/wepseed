@@ -117,6 +117,67 @@ Future<void> install(
 
 void main() {
   test(
+    'damaged bookmark history recovers deletions or asks before union',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final dir = await Directory.systemTemp.createTemp('wepseed-history');
+      final dav = _Dav();
+      addTearDown(() async {
+        await db.close();
+        await dir.delete(recursive: true);
+      });
+      await install(db, manifest());
+      final feed = await addPluginFeed(db, '1');
+      final now = DateTime.utc(2026);
+      final id = articleIdForGuid(feed, 'first');
+      await db
+          .into(db.articles)
+          .insert(
+            ArticlesCompanion.insert(
+              id: id,
+              feedId: feed,
+              guid: 'first',
+              title: 'First',
+              publishedAt: now,
+              fetchedAt: now,
+              isBookmarked: const Value(true),
+            ),
+          );
+      Future<String> sync({bool? recover}) => WebDavSync(db, dav.client).run(
+        'https://dav.example.org/dav/',
+        'u',
+        'pw',
+        directory: dir,
+        confirmBookmarkRecovery: recover == null ? null : () async => recover,
+      );
+      await sync();
+      final file = dir.listSync().whereType<File>().singleWhere(
+        (f) => f.path.endsWith('.json'),
+      );
+      final backup = File('${file.path}.bak');
+      final savedSnapshot = dav.body;
+      await file.writeAsString('["');
+      await db
+          .update(db.articles)
+          .write(const ArticlesCompanion(isBookmarked: Value(false)));
+      await sync();
+      expect(LibrarySnapshot.decode(dav.body!).saved, isEmpty);
+      expect(await file.readAsString(), '[]');
+      dav.body = savedSnapshot;
+      await file.writeAsString('[123]');
+      await backup.writeAsBytes([0xff]);
+      await expectLater(sync(), throwsA(isA<SyncError>()));
+      await expectLater(sync(recover: false), throwsA(isA<SyncError>()));
+      expect(dav.puts, 2);
+      expect((await db.select(db.articles).getSingle()).isBookmarked, isFalse);
+      await sync(recover: true);
+      expect((await db.select(db.articles).getSingle()).isBookmarked, isTrue);
+      expect(jsonDecode(await file.readAsString()), [id]);
+      expect(await backup.readAsString(), await file.readAsString());
+    },
+  );
+
+  test(
     'revoking public-link sync removes the previously exported exact link',
     () async {
       final db = AppDatabase(NativeDatabase.memory());

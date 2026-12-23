@@ -70,6 +70,7 @@ class _WebDavDialogState extends ConsumerState<WebDavDialog> {
         name,
         secret,
         confirmPlugins: _confirmPlugins,
+        confirmBookmarkRecovery: _confirmBookmarkRecovery,
         refresh: () async {
           if (!mounted) return;
           final scope = await SceneRepository(
@@ -102,6 +103,30 @@ class _WebDavDialogState extends ConsumerState<WebDavDialog> {
       client.close();
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  Future<bool> _confirmBookmarkRecovery() async {
+    if (!mounted) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('重建收藏同步记录？'),
+            content: const Text(
+              '本机同步记录已损坏，无法判断哪些收藏被取消过。重建会保留两端所有收藏，之前取消的收藏可能重新出现。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('保留两端收藏并重建'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<bool> _confirmPlugins(List<SyncPluginReview> reviews) async {

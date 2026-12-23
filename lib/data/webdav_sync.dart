@@ -362,6 +362,34 @@ bool _sameManifest(SnapshotPlugin a, SnapshotPlugin b) =>
     canonicalPluginJson(a.manifest.rawJson) ==
     canonicalPluginJson(b.manifest.rawJson);
 
+// null means the deletion history is damaged, never a first sync.
+Future<Set<String>?> _readBookmarks(File file) async {
+  var found = false;
+  for (final candidate in [file, File('${file.path}.bak')]) {
+    if (!await candidate.exists()) continue;
+    found = true;
+    try {
+      final ids = jsonDecode(utf8.decode(await candidate.readAsBytes()));
+      if (ids is List && ids.every((id) => id is String && id.isNotEmpty)) {
+        return ids.cast<String>().toSet();
+      }
+    } on FormatException {
+      continue;
+    }
+  }
+  return found ? null : <String>{};
+}
+
+Future<void> _writeBookmarks(File file, Iterable<String> ids) async {
+  final data = jsonEncode(ids.toList());
+  // Mirror the same completed sync. An older generation can replay unsaves.
+  for (final path in ['${file.path}.bak', file.path]) {
+    final temp = File('$path.tmp');
+    await temp.writeAsString(data, flush: true);
+    await temp.rename(path);
+  }
+}
+
 class WebDavSync {
   WebDavSync(this.db, this.client);
   final AppDatabase db;
@@ -374,6 +402,7 @@ class WebDavSync {
     Directory? directory,
     Future<void> Function()? refresh,
     Future<bool> Function(List<SyncPluginReview>)? confirmPlugins,
+    Future<bool> Function()? confirmBookmarkRecovery,
   }) async {
     final base = Uri.tryParse(folder.trim());
     if (base == null ||
@@ -393,9 +422,10 @@ class WebDavSync {
     final key = sha256.convert(utf8.encode('$uri\n$user'));
     final dir = directory ?? await getApplicationSupportDirectory();
     final file = File('${dir.path}/wepseed-$key.json');
-    final previous = await file.exists()
-        ? Set<String>.from(jsonDecode(await file.readAsString()) as List)
-        : <String>{};
+    final previous = await _readBookmarks(file);
+    if (previous == null && await confirmBookmarkRecovery?.call() != true) {
+      throw const SyncError('本机收藏同步记录损坏，已停止同步，未修改两端收藏');
+    }
 
     Future<http.Response> request(
       String method, {
@@ -490,7 +520,8 @@ class WebDavSync {
     final reviews = <SyncPluginReview>[];
     final silent = <String>{};
     final incoming = Map<String, SnapshotPlugin>.from(remote.plugins);
-    remote.mergeLibrary(local, res.statusCode == 404 ? {} : previous);
+    // Only an explicitly approved recovery may discard deletion history.
+    remote.mergeLibrary(local, res.statusCode == 404 ? {} : previous ?? {});
 
     Iterable<Map<String, String>> valuesFor(String id) => remote.feeds.values
         .where((f) => f.pluginId == id)
@@ -857,10 +888,7 @@ class WebDavSync {
             );
       }
     });
-    await file.writeAsString(
-      jsonEncode(remote.saved.keys.toList()),
-      flush: true,
-    );
+    await _writeBookmarks(file, remote.saved.keys);
     var refreshed = true;
     try {
       await refresh?.call();
