@@ -3,7 +3,7 @@
 > 精选版。完整路由以 [docs.rsshub.app/zh/routes](https://docs.rsshub.app/zh/routes/) 为准；
 > 公共实例以 [instances](https://docs.rsshub.app/zh/guide/instances) 为准。
 >
-> 机器可读目录：`assets/rsshub/radar_catalog.json`（version 1 · 2026-07-18）
+> 机器可读目录：`assets/rsshub/radar_catalog.json`（version 1 · 2026-12-23）
 
 ---
 
@@ -61,6 +61,7 @@
 | `spriple` | https://rss.spriple.org |  |
 | `virworks` | https://rsshub-balancer.virworks.moe | 负载均衡入口，可用性随上游变化。 |
 | `injahow` | https://rss.injahow.cn | 文档列表未收录；B 站等路由在部分公网实例 503 时可作备选。 |
+| `woodland` | https://rsshub.woodland.cafe | 文档列表未收录；实测 Twitter 路由可用（2026-12），可作 503 时的备选。 |
 
 **说明**
 
