@@ -69,4 +69,15 @@ class RadarDraftNotifier extends Notifier<RadarDraft> {
     state = RadarDraft.empty;
     await ref.read(radarPrefsProvider).clearDraft();
   }
+
+  /// 订阅添加成功后的收尾：保留当前实例（含自定义地址），清掉来源/路由/参数，
+  /// 让「来源」步从空表单开始，避免上一次已完成的表单留在界面上。
+  Future<void> resetAfterAdd() async {
+    _debounce?.cancel();
+    state = RadarDraft(
+      instanceId: state.instanceId,
+      customInstanceUrl: state.customInstanceUrl,
+    );
+    await ref.read(radarPrefsProvider).saveDraft(state);
+  }
 }

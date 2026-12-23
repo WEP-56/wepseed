@@ -180,9 +180,22 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     setState(() => _adding = true);
     try {
       await ref.read(feedActionsProvider).addFeed(url);
-      await ref.read(radarDraftProvider.notifier).persistNow();
       if (!mounted) return;
-      showAppToast('已添加订阅', context: context);
+      // 成功后回到「来源」步：保留实例，清掎来源/路由/参数，接着加下一个。
+      await ref.read(radarDraftProvider.notifier).resetAfterAdd();
+      for (final c in _paramControllers.values) {
+        c.dispose();
+      }
+      _paramControllers.clear();
+      _searchController.clear();
+      if (!mounted) return;
+      setState(() {
+        _adding = false;
+        _step = 1;
+        _probeMessage = null;
+        _probeOk = null;
+      });
+      showAppToast('已添加订阅，可继续选择下一个', context: context);
     } catch (e) {
       if (!mounted) return;
       showAppToast(
