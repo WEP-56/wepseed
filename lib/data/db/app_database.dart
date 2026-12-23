@@ -113,8 +113,12 @@ class AppDatabase extends _$AppDatabase {
                 },
               ),
             );
-            await m.addColumn(articles, articles.bodyOrigin);
-            await m.addColumn(appSettingsRows, appSettingsRows.autoRefresh);
+            if (!await _hasColumn('articles', 'body_origin')) {
+              await m.addColumn(articles, articles.bodyOrigin);
+            }
+            if (!await _hasColumn('app_settings', 'auto_refresh')) {
+              await m.addColumn(appSettingsRows, appSettingsRows.autoRefresh);
+            }
             await m.createTable(plugins);
             await m.createTable(pluginIndexes);
             await m.createTable(scenes);
@@ -136,6 +140,11 @@ class AppDatabase extends _$AppDatabase {
       }
     },
   );
+
+  Future<bool> _hasColumn(String table, String column) async {
+    final rows = await customSelect('PRAGMA table_info("$table")').get();
+    return rows.any((row) => row.read<String>('name') == column);
+  }
 
   Future<void> _createV10Support() async {
     await customStatement(

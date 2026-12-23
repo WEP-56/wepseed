@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../widgets/selectable_markdown.dart';
 import '../../data/models/models.dart';
 import '../../desktop/desk_state.dart';
 import '../../providers/media_chat_providers.dart';
@@ -322,8 +323,8 @@ class _MessageBubble extends StatelessWidget {
             bottomRight: Radius.circular(entry.isUser ? 5 : 16),
           ),
         ),
-        child: Text(
-          entry.content,
+        child: SelectableMarkdown(
+          data: entry.content,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             height: 1.48,
             color: entry.isUser ? (isDark ? Colors.black : Colors.white) : null,

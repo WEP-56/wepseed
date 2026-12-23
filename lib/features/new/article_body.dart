@@ -52,7 +52,8 @@ class ArticleBody extends StatelessWidget {
         html = injectTocMarkers(html, tocEntries.length);
       }
 
-      return Html(
+      return SelectionArea(
+        child: Html(
         data: html,
         onLinkTap: (url, _, _) {
           openUrl(
@@ -264,7 +265,8 @@ class ArticleBody extends StatelessWidget {
             fontWeight: FontWeight.w600,
             padding: HtmlPaddings.all(4),
           ),
-        },
+          },
+        ),
       );
     }
 

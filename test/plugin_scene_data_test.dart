@@ -11,7 +11,12 @@ import 'package:wepseed/data/repositories/drift_article_repository.dart';
 import 'package:wepseed/data/repositories/scene_repository.dart';
 import 'package:wepseed/data/rss/feed_identity.dart';
 
-AppDatabase legacy(File file, {bool orphan = false}) => AppDatabase(
+AppDatabase legacy(
+  File file, {
+  bool orphan = false,
+  bool existingBodyOrigin = false,
+  bool existingAutoRefresh = false,
+}) => AppDatabase(
   NativeDatabase(
     file,
     setup: (db) {
@@ -50,6 +55,21 @@ AppDatabase legacy(File file, {bool orphan = false}) => AppDatabase(
         PRAGMA user_version = 9;
         PRAGMA foreign_keys = ON;
       ''');
+      if (existingBodyOrigin) {
+        // Some older builds shipped this additive column before updating the
+        // SQLite user_version, so the v9 -> v10 migration must tolerate it.
+        db.execute(
+          "ALTER TABLE articles ADD COLUMN body_origin TEXT NOT NULL DEFAULT 'unknown'",
+        );
+      }
+      if (existingAutoRefresh) {
+        // Uninstalling the desktop app can leave its data directory behind.
+        // Older builds may have written the column without advancing the
+        // SQLite user_version.
+        db.execute(
+          'ALTER TABLE app_settings ADD COLUMN auto_refresh INTEGER NOT NULL DEFAULT 1 CHECK ("auto_refresh" IN (0, 1))',
+        );
+      }
       if (orphan) {
         db.execute(
           "PRAGMA foreign_keys=OFF; UPDATE articles SET feed_id='missing'; PRAGMA foreign_keys=ON;",
@@ -195,6 +215,30 @@ void main() {
       } finally {
         await reopened.close();
       }
+    },
+  );
+
+  test(
+    'v9 migration preserves columns written before user_version advanced',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'wepseed-schema-v10-existing-column-',
+      );
+      final file = File('${directory.path}/fixture.sqlite');
+      final db = legacy(
+        file,
+        existingBodyOrigin: true,
+        existingAutoRefresh: true,
+      );
+      addTearDown(() async {
+        await db.close();
+        await directory.delete(recursive: true);
+      });
+
+      final article = await db.select(db.articles).getSingle();
+      expect(article.id, 'a_keep');
+      expect(article.bodyOrigin, 'unknown');
+      expect((await SceneRepository(db).getScope()).id, allSceneId);
     },
   );
 

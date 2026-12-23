@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../widgets/selectable_markdown.dart';
 import '../../core/utils/monogram.dart';
 import '../../core/utils/time_labels.dart';
 import '../../data/models/models.dart';
@@ -601,8 +602,8 @@ class _CommentRow extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
-                comment.content,
+              SelectableMarkdown(
+                data: comment.content,
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
               if (onReply != null) ...[

@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/app_toast.dart';
 import '../../core/utils/app_link.dart';
 import '../../core/utils/open_url.dart';
+import '../../desktop/windows_window.dart';
 import '../../providers/browser_library_provider.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -230,9 +231,9 @@ class _InAppBrowserPageState extends ConsumerState<InAppBrowserPage> {
     final secondary = isDark
         ? AppColors.textSecondaryDark
         : AppColors.textSecondaryLight;
-    final displayTitle = _currentTitle.isNotEmpty
-        ? _currentTitle
-        : (_currentUrl.isNotEmpty ? _currentUrl : '浏览器');
+    final displayTitle = _currentUrl.isNotEmpty
+        ? _currentUrl
+        : (_currentTitle.isNotEmpty ? _currentTitle : '浏览器');
     final incognito =
         ref.watch(settingsProvider).value?.browserIncognito ?? false;
     final bookmarked = ref.watch(
@@ -263,39 +264,51 @@ class _InAppBrowserPageState extends ConsumerState<InAppBrowserPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: GestureDetector(
-                      onTap: _showUrlDialog,
-                      child: LiquidGlass(
-                        borderRadius: 20,
-                        blur: 16,
-                        shadow: false,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              incognito
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.lock_outline_rounded,
-                              size: 14,
-                              color: secondary,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                displayTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: isDark
-                                      ? AppColors.textPrimaryDark
-                                      : AppColors.textPrimaryLight,
-                                ),
+                      behavior: HitTestBehavior.translucent,
+                      onPanStart: (_) => WindowsWindow.instance.startDrag(),
+                      onDoubleTap: WindowsWindow.instance.toggleMaximize,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: WindowsWindow.isDesktopWindows ? 560 : 1200,
+                          ),
+                          child: GestureDetector(
+                            onTap: _showUrlDialog,
+                            child: LiquidGlass(
+                              borderRadius: 20,
+                              blur: 16,
+                              shadow: false,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    incognito
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.lock_outline_rounded,
+                                    size: 14,
+                                    color: secondary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      displayTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        color: isDark
+                                            ? AppColors.textPrimaryDark
+                                            : AppColors.textPrimaryLight,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
