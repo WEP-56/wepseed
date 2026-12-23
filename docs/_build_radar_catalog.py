@@ -176,6 +176,15 @@ INSTANCES = [
         "official": False,
         "notes": "文档列表未收录；B 站等路由在部分公网实例 503 时可作备选。",
     },
+    {
+        "id": "woodland",
+        "url": "https://rsshub.woodland.cafe",
+        "label": "woodland.cafe",
+        "location": "?",
+        "maintainer": "community",
+        "official": False,
+        "notes": "文档列表未收录；实测 Twitter 路由可用（2026-12），可作 503 时的备选。",
+    },
 ]
 
 # Curated sources: only high-value platforms + common routes.
@@ -758,7 +767,7 @@ def build_catalog(routes_root: dict) -> dict:
     sources.sort(key=lambda s: s["priority"])
     return {
         "version": 1,
-        "updated": "2026-07-18",
+        "updated": "2026-12-23",
         "sourcesNote": (
             "精选热门命名空间与常用路由，排除高校/政府等长尾。"
             "完整列表见 https://docs.rsshub.app/zh/routes/ ；"
