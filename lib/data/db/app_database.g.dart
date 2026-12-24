@@ -6428,6 +6428,41 @@ class $LlmModelsTable extends LlmModels
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $LlmModelsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _contextTokensMeta = const VerificationMeta(
+    'contextTokens',
+  );
+  @override
+  late final GeneratedColumn<int> contextTokens = GeneratedColumn<int>(
+    'context_tokens',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _outputTokensMeta = const VerificationMeta(
+    'outputTokens',
+  );
+  @override
+  late final GeneratedColumn<int> outputTokens = GeneratedColumn<int>(
+    'output_tokens',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _visionMeta = const VerificationMeta('vision');
+  @override
+  late final GeneratedColumn<bool> vision = GeneratedColumn<bool>(
+    'vision',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("vision" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -6502,6 +6537,9 @@ class $LlmModelsTable extends LlmModels
   );
   @override
   List<GeneratedColumn> get $columns => [
+    contextTokens,
+    outputTokens,
+    vision,
     id,
     providerId,
     modelId,
@@ -6521,6 +6559,30 @@ class $LlmModelsTable extends LlmModels
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('context_tokens')) {
+      context.handle(
+        _contextTokensMeta,
+        contextTokens.isAcceptableOrUnknown(
+          data['context_tokens']!,
+          _contextTokensMeta,
+        ),
+      );
+    }
+    if (data.containsKey('output_tokens')) {
+      context.handle(
+        _outputTokensMeta,
+        outputTokens.isAcceptableOrUnknown(
+          data['output_tokens']!,
+          _outputTokensMeta,
+        ),
+      );
+    }
+    if (data.containsKey('vision')) {
+      context.handle(
+        _visionMeta,
+        vision.isAcceptableOrUnknown(data['vision']!, _visionMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -6574,6 +6636,18 @@ class $LlmModelsTable extends LlmModels
   LlmModelRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return LlmModelRow(
+      contextTokens: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}context_tokens'],
+      ),
+      outputTokens: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}output_tokens'],
+      ),
+      vision: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}vision'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -6608,6 +6682,9 @@ class $LlmModelsTable extends LlmModels
 }
 
 class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
+  final int? contextTokens;
+  final int? outputTokens;
+  final bool vision;
   final String id;
   final String providerId;
   final String modelId;
@@ -6615,6 +6692,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   final bool isDefault;
   final int sortOrder;
   const LlmModelRow({
+    this.contextTokens,
+    this.outputTokens,
+    required this.vision,
     required this.id,
     required this.providerId,
     required this.modelId,
@@ -6625,6 +6705,13 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || contextTokens != null) {
+      map['context_tokens'] = Variable<int>(contextTokens);
+    }
+    if (!nullToAbsent || outputTokens != null) {
+      map['output_tokens'] = Variable<int>(outputTokens);
+    }
+    map['vision'] = Variable<bool>(vision);
     map['id'] = Variable<String>(id);
     map['provider_id'] = Variable<String>(providerId);
     map['model_id'] = Variable<String>(modelId);
@@ -6636,6 +6723,13 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
 
   LlmModelsCompanion toCompanion(bool nullToAbsent) {
     return LlmModelsCompanion(
+      contextTokens: contextTokens == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contextTokens),
+      outputTokens: outputTokens == null && nullToAbsent
+          ? const Value.absent()
+          : Value(outputTokens),
+      vision: Value(vision),
       id: Value(id),
       providerId: Value(providerId),
       modelId: Value(modelId),
@@ -6651,6 +6745,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LlmModelRow(
+      contextTokens: serializer.fromJson<int?>(json['contextTokens']),
+      outputTokens: serializer.fromJson<int?>(json['outputTokens']),
+      vision: serializer.fromJson<bool>(json['vision']),
       id: serializer.fromJson<String>(json['id']),
       providerId: serializer.fromJson<String>(json['providerId']),
       modelId: serializer.fromJson<String>(json['modelId']),
@@ -6663,6 +6760,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'contextTokens': serializer.toJson<int?>(contextTokens),
+      'outputTokens': serializer.toJson<int?>(outputTokens),
+      'vision': serializer.toJson<bool>(vision),
       'id': serializer.toJson<String>(id),
       'providerId': serializer.toJson<String>(providerId),
       'modelId': serializer.toJson<String>(modelId),
@@ -6673,6 +6773,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   }
 
   LlmModelRow copyWith({
+    Value<int?> contextTokens = const Value.absent(),
+    Value<int?> outputTokens = const Value.absent(),
+    bool? vision,
     String? id,
     String? providerId,
     String? modelId,
@@ -6680,6 +6783,11 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
     bool? isDefault,
     int? sortOrder,
   }) => LlmModelRow(
+    contextTokens: contextTokens.present
+        ? contextTokens.value
+        : this.contextTokens,
+    outputTokens: outputTokens.present ? outputTokens.value : this.outputTokens,
+    vision: vision ?? this.vision,
     id: id ?? this.id,
     providerId: providerId ?? this.providerId,
     modelId: modelId ?? this.modelId,
@@ -6689,6 +6797,13 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   );
   LlmModelRow copyWithCompanion(LlmModelsCompanion data) {
     return LlmModelRow(
+      contextTokens: data.contextTokens.present
+          ? data.contextTokens.value
+          : this.contextTokens,
+      outputTokens: data.outputTokens.present
+          ? data.outputTokens.value
+          : this.outputTokens,
+      vision: data.vision.present ? data.vision.value : this.vision,
       id: data.id.present ? data.id.value : this.id,
       providerId: data.providerId.present
           ? data.providerId.value
@@ -6705,6 +6820,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   @override
   String toString() {
     return (StringBuffer('LlmModelRow(')
+          ..write('contextTokens: $contextTokens, ')
+          ..write('outputTokens: $outputTokens, ')
+          ..write('vision: $vision, ')
           ..write('id: $id, ')
           ..write('providerId: $providerId, ')
           ..write('modelId: $modelId, ')
@@ -6716,12 +6834,24 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, providerId, modelId, displayName, isDefault, sortOrder);
+  int get hashCode => Object.hash(
+    contextTokens,
+    outputTokens,
+    vision,
+    id,
+    providerId,
+    modelId,
+    displayName,
+    isDefault,
+    sortOrder,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is LlmModelRow &&
+          other.contextTokens == this.contextTokens &&
+          other.outputTokens == this.outputTokens &&
+          other.vision == this.vision &&
           other.id == this.id &&
           other.providerId == this.providerId &&
           other.modelId == this.modelId &&
@@ -6731,6 +6861,9 @@ class LlmModelRow extends DataClass implements Insertable<LlmModelRow> {
 }
 
 class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
+  final Value<int?> contextTokens;
+  final Value<int?> outputTokens;
+  final Value<bool> vision;
   final Value<String> id;
   final Value<String> providerId;
   final Value<String> modelId;
@@ -6739,6 +6872,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
   final Value<int> sortOrder;
   final Value<int> rowid;
   const LlmModelsCompanion({
+    this.contextTokens = const Value.absent(),
+    this.outputTokens = const Value.absent(),
+    this.vision = const Value.absent(),
     this.id = const Value.absent(),
     this.providerId = const Value.absent(),
     this.modelId = const Value.absent(),
@@ -6748,6 +6884,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
     this.rowid = const Value.absent(),
   });
   LlmModelsCompanion.insert({
+    this.contextTokens = const Value.absent(),
+    this.outputTokens = const Value.absent(),
+    this.vision = const Value.absent(),
     required String id,
     required String providerId,
     required String modelId,
@@ -6760,6 +6899,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
        modelId = Value(modelId),
        displayName = Value(displayName);
   static Insertable<LlmModelRow> custom({
+    Expression<int>? contextTokens,
+    Expression<int>? outputTokens,
+    Expression<bool>? vision,
     Expression<String>? id,
     Expression<String>? providerId,
     Expression<String>? modelId,
@@ -6769,6 +6911,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (contextTokens != null) 'context_tokens': contextTokens,
+      if (outputTokens != null) 'output_tokens': outputTokens,
+      if (vision != null) 'vision': vision,
       if (id != null) 'id': id,
       if (providerId != null) 'provider_id': providerId,
       if (modelId != null) 'model_id': modelId,
@@ -6780,6 +6925,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
   }
 
   LlmModelsCompanion copyWith({
+    Value<int?>? contextTokens,
+    Value<int?>? outputTokens,
+    Value<bool>? vision,
     Value<String>? id,
     Value<String>? providerId,
     Value<String>? modelId,
@@ -6789,6 +6937,9 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
     Value<int>? rowid,
   }) {
     return LlmModelsCompanion(
+      contextTokens: contextTokens ?? this.contextTokens,
+      outputTokens: outputTokens ?? this.outputTokens,
+      vision: vision ?? this.vision,
       id: id ?? this.id,
       providerId: providerId ?? this.providerId,
       modelId: modelId ?? this.modelId,
@@ -6802,6 +6953,15 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (contextTokens.present) {
+      map['context_tokens'] = Variable<int>(contextTokens.value);
+    }
+    if (outputTokens.present) {
+      map['output_tokens'] = Variable<int>(outputTokens.value);
+    }
+    if (vision.present) {
+      map['vision'] = Variable<bool>(vision.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -6829,12 +6989,751 @@ class LlmModelsCompanion extends UpdateCompanion<LlmModelRow> {
   @override
   String toString() {
     return (StringBuffer('LlmModelsCompanion(')
+          ..write('contextTokens: $contextTokens, ')
+          ..write('outputTokens: $outputTokens, ')
+          ..write('vision: $vision, ')
           ..write('id: $id, ')
           ..write('providerId: $providerId, ')
           ..write('modelId: $modelId, ')
           ..write('displayName: $displayName, ')
           ..write('isDefault: $isDefault, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TranslationPreferencesTable extends TranslationPreferences
+    with TableInfo<$TranslationPreferencesTable, TranslationPreference> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TranslationPreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _requestFormatMeta = const VerificationMeta(
+    'requestFormat',
+  );
+  @override
+  late final GeneratedColumn<String> requestFormat = GeneratedColumn<String>(
+    'request_format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('auto'),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _modelMeta = const VerificationMeta('model');
+  @override
+  late final GeneratedColumn<String> model = GeneratedColumn<String>(
+    'model',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<String> target = GeneratedColumn<String>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toneMeta = const VerificationMeta('tone');
+  @override
+  late final GeneratedColumn<String> tone = GeneratedColumn<String>(
+    'tone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _automaticMeta = const VerificationMeta(
+    'automatic',
+  );
+  @override
+  late final GeneratedColumn<bool> automatic = GeneratedColumn<bool>(
+    'automatic',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("automatic" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    requestFormat,
+    id,
+    enabled,
+    model,
+    source,
+    target,
+    tone,
+    automatic,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'translation_preferences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TranslationPreference> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('request_format')) {
+      context.handle(
+        _requestFormatMeta,
+        requestFormat.isAcceptableOrUnknown(
+          data['request_format']!,
+          _requestFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    if (data.containsKey('model')) {
+      context.handle(
+        _modelMeta,
+        model.isAcceptableOrUnknown(data['model']!, _modelMeta),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetMeta);
+    }
+    if (data.containsKey('tone')) {
+      context.handle(
+        _toneMeta,
+        tone.isAcceptableOrUnknown(data['tone']!, _toneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_toneMeta);
+    }
+    if (data.containsKey('automatic')) {
+      context.handle(
+        _automaticMeta,
+        automatic.isAcceptableOrUnknown(data['automatic']!, _automaticMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_automaticMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TranslationPreference map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TranslationPreference(
+      requestFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}request_format'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      model: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model'],
+      ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target'],
+      )!,
+      tone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tone'],
+      )!,
+      automatic: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}automatic'],
+      )!,
+    );
+  }
+
+  @override
+  $TranslationPreferencesTable createAlias(String alias) {
+    return $TranslationPreferencesTable(attachedDatabase, alias);
+  }
+}
+
+class TranslationPreference extends DataClass
+    implements Insertable<TranslationPreference> {
+  final String requestFormat;
+  final int id;
+  final bool enabled;
+  final String? model;
+  final String source;
+  final String target;
+  final String tone;
+  final bool automatic;
+  const TranslationPreference({
+    required this.requestFormat,
+    required this.id,
+    required this.enabled,
+    this.model,
+    required this.source,
+    required this.target,
+    required this.tone,
+    required this.automatic,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['request_format'] = Variable<String>(requestFormat);
+    map['id'] = Variable<int>(id);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || model != null) {
+      map['model'] = Variable<String>(model);
+    }
+    map['source'] = Variable<String>(source);
+    map['target'] = Variable<String>(target);
+    map['tone'] = Variable<String>(tone);
+    map['automatic'] = Variable<bool>(automatic);
+    return map;
+  }
+
+  TranslationPreferencesCompanion toCompanion(bool nullToAbsent) {
+    return TranslationPreferencesCompanion(
+      requestFormat: Value(requestFormat),
+      id: Value(id),
+      enabled: Value(enabled),
+      model: model == null && nullToAbsent
+          ? const Value.absent()
+          : Value(model),
+      source: Value(source),
+      target: Value(target),
+      tone: Value(tone),
+      automatic: Value(automatic),
+    );
+  }
+
+  factory TranslationPreference.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TranslationPreference(
+      requestFormat: serializer.fromJson<String>(json['requestFormat']),
+      id: serializer.fromJson<int>(json['id']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      model: serializer.fromJson<String?>(json['model']),
+      source: serializer.fromJson<String>(json['source']),
+      target: serializer.fromJson<String>(json['target']),
+      tone: serializer.fromJson<String>(json['tone']),
+      automatic: serializer.fromJson<bool>(json['automatic']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'requestFormat': serializer.toJson<String>(requestFormat),
+      'id': serializer.toJson<int>(id),
+      'enabled': serializer.toJson<bool>(enabled),
+      'model': serializer.toJson<String?>(model),
+      'source': serializer.toJson<String>(source),
+      'target': serializer.toJson<String>(target),
+      'tone': serializer.toJson<String>(tone),
+      'automatic': serializer.toJson<bool>(automatic),
+    };
+  }
+
+  TranslationPreference copyWith({
+    String? requestFormat,
+    int? id,
+    bool? enabled,
+    Value<String?> model = const Value.absent(),
+    String? source,
+    String? target,
+    String? tone,
+    bool? automatic,
+  }) => TranslationPreference(
+    requestFormat: requestFormat ?? this.requestFormat,
+    id: id ?? this.id,
+    enabled: enabled ?? this.enabled,
+    model: model.present ? model.value : this.model,
+    source: source ?? this.source,
+    target: target ?? this.target,
+    tone: tone ?? this.tone,
+    automatic: automatic ?? this.automatic,
+  );
+  TranslationPreference copyWithCompanion(
+    TranslationPreferencesCompanion data,
+  ) {
+    return TranslationPreference(
+      requestFormat: data.requestFormat.present
+          ? data.requestFormat.value
+          : this.requestFormat,
+      id: data.id.present ? data.id.value : this.id,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      model: data.model.present ? data.model.value : this.model,
+      source: data.source.present ? data.source.value : this.source,
+      target: data.target.present ? data.target.value : this.target,
+      tone: data.tone.present ? data.tone.value : this.tone,
+      automatic: data.automatic.present ? data.automatic.value : this.automatic,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationPreference(')
+          ..write('requestFormat: $requestFormat, ')
+          ..write('id: $id, ')
+          ..write('enabled: $enabled, ')
+          ..write('model: $model, ')
+          ..write('source: $source, ')
+          ..write('target: $target, ')
+          ..write('tone: $tone, ')
+          ..write('automatic: $automatic')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    requestFormat,
+    id,
+    enabled,
+    model,
+    source,
+    target,
+    tone,
+    automatic,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TranslationPreference &&
+          other.requestFormat == this.requestFormat &&
+          other.id == this.id &&
+          other.enabled == this.enabled &&
+          other.model == this.model &&
+          other.source == this.source &&
+          other.target == this.target &&
+          other.tone == this.tone &&
+          other.automatic == this.automatic);
+}
+
+class TranslationPreferencesCompanion
+    extends UpdateCompanion<TranslationPreference> {
+  final Value<String> requestFormat;
+  final Value<int> id;
+  final Value<bool> enabled;
+  final Value<String?> model;
+  final Value<String> source;
+  final Value<String> target;
+  final Value<String> tone;
+  final Value<bool> automatic;
+  const TranslationPreferencesCompanion({
+    this.requestFormat = const Value.absent(),
+    this.id = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.model = const Value.absent(),
+    this.source = const Value.absent(),
+    this.target = const Value.absent(),
+    this.tone = const Value.absent(),
+    this.automatic = const Value.absent(),
+  });
+  TranslationPreferencesCompanion.insert({
+    this.requestFormat = const Value.absent(),
+    this.id = const Value.absent(),
+    required bool enabled,
+    this.model = const Value.absent(),
+    required String source,
+    required String target,
+    required String tone,
+    required bool automatic,
+  }) : enabled = Value(enabled),
+       source = Value(source),
+       target = Value(target),
+       tone = Value(tone),
+       automatic = Value(automatic);
+  static Insertable<TranslationPreference> custom({
+    Expression<String>? requestFormat,
+    Expression<int>? id,
+    Expression<bool>? enabled,
+    Expression<String>? model,
+    Expression<String>? source,
+    Expression<String>? target,
+    Expression<String>? tone,
+    Expression<bool>? automatic,
+  }) {
+    return RawValuesInsertable({
+      if (requestFormat != null) 'request_format': requestFormat,
+      if (id != null) 'id': id,
+      if (enabled != null) 'enabled': enabled,
+      if (model != null) 'model': model,
+      if (source != null) 'source': source,
+      if (target != null) 'target': target,
+      if (tone != null) 'tone': tone,
+      if (automatic != null) 'automatic': automatic,
+    });
+  }
+
+  TranslationPreferencesCompanion copyWith({
+    Value<String>? requestFormat,
+    Value<int>? id,
+    Value<bool>? enabled,
+    Value<String?>? model,
+    Value<String>? source,
+    Value<String>? target,
+    Value<String>? tone,
+    Value<bool>? automatic,
+  }) {
+    return TranslationPreferencesCompanion(
+      requestFormat: requestFormat ?? this.requestFormat,
+      id: id ?? this.id,
+      enabled: enabled ?? this.enabled,
+      model: model ?? this.model,
+      source: source ?? this.source,
+      target: target ?? this.target,
+      tone: tone ?? this.tone,
+      automatic: automatic ?? this.automatic,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (requestFormat.present) {
+      map['request_format'] = Variable<String>(requestFormat.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (model.present) {
+      map['model'] = Variable<String>(model.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<String>(target.value);
+    }
+    if (tone.present) {
+      map['tone'] = Variable<String>(tone.value);
+    }
+    if (automatic.present) {
+      map['automatic'] = Variable<bool>(automatic.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationPreferencesCompanion(')
+          ..write('requestFormat: $requestFormat, ')
+          ..write('id: $id, ')
+          ..write('enabled: $enabled, ')
+          ..write('model: $model, ')
+          ..write('source: $source, ')
+          ..write('target: $target, ')
+          ..write('tone: $tone, ')
+          ..write('automatic: $automatic')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TranslationCacheTable extends TranslationCache
+    with TableInfo<$TranslationCacheTable, TranslationCacheData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TranslationCacheTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _translationMeta = const VerificationMeta(
+    'translation',
+  );
+  @override
+  late final GeneratedColumn<String> translation = GeneratedColumn<String>(
+    'translation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [fingerprint, translation];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'translation_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TranslationCacheData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('translation')) {
+      context.handle(
+        _translationMeta,
+        translation.isAcceptableOrUnknown(
+          data['translation']!,
+          _translationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_translationMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {fingerprint};
+  @override
+  TranslationCacheData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TranslationCacheData(
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      translation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}translation'],
+      )!,
+    );
+  }
+
+  @override
+  $TranslationCacheTable createAlias(String alias) {
+    return $TranslationCacheTable(attachedDatabase, alias);
+  }
+}
+
+class TranslationCacheData extends DataClass
+    implements Insertable<TranslationCacheData> {
+  final String fingerprint;
+  final String translation;
+  const TranslationCacheData({
+    required this.fingerprint,
+    required this.translation,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['translation'] = Variable<String>(translation);
+    return map;
+  }
+
+  TranslationCacheCompanion toCompanion(bool nullToAbsent) {
+    return TranslationCacheCompanion(
+      fingerprint: Value(fingerprint),
+      translation: Value(translation),
+    );
+  }
+
+  factory TranslationCacheData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TranslationCacheData(
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      translation: serializer.fromJson<String>(json['translation']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'translation': serializer.toJson<String>(translation),
+    };
+  }
+
+  TranslationCacheData copyWith({String? fingerprint, String? translation}) =>
+      TranslationCacheData(
+        fingerprint: fingerprint ?? this.fingerprint,
+        translation: translation ?? this.translation,
+      );
+  TranslationCacheData copyWithCompanion(TranslationCacheCompanion data) {
+    return TranslationCacheData(
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      translation: data.translation.present
+          ? data.translation.value
+          : this.translation,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationCacheData(')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('translation: $translation')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(fingerprint, translation);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TranslationCacheData &&
+          other.fingerprint == this.fingerprint &&
+          other.translation == this.translation);
+}
+
+class TranslationCacheCompanion extends UpdateCompanion<TranslationCacheData> {
+  final Value<String> fingerprint;
+  final Value<String> translation;
+  final Value<int> rowid;
+  const TranslationCacheCompanion({
+    this.fingerprint = const Value.absent(),
+    this.translation = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TranslationCacheCompanion.insert({
+    required String fingerprint,
+    required String translation,
+    this.rowid = const Value.absent(),
+  }) : fingerprint = Value(fingerprint),
+       translation = Value(translation);
+  static Insertable<TranslationCacheData> custom({
+    Expression<String>? fingerprint,
+    Expression<String>? translation,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (translation != null) 'translation': translation,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TranslationCacheCompanion copyWith({
+    Value<String>? fingerprint,
+    Value<String>? translation,
+    Value<int>? rowid,
+  }) {
+    return TranslationCacheCompanion(
+      fingerprint: fingerprint ?? this.fingerprint,
+      translation: translation ?? this.translation,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (translation.present) {
+      map['translation'] = Variable<String>(translation.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TranslationCacheCompanion(')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('translation: $translation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11912,6 +12811,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $LlmProvidersTable llmProviders = $LlmProvidersTable(this);
   late final $LlmModelsTable llmModels = $LlmModelsTable(this);
+  late final $TranslationPreferencesTable translationPreferences =
+      $TranslationPreferencesTable(this);
+  late final $TranslationCacheTable translationCache = $TranslationCacheTable(
+    this,
+  );
   late final $NetizensTable netizens = $NetizensTable(this);
   late final $CommentsTable comments = $CommentsTable(this);
   late final $CommentJobsTable commentJobs = $CommentJobsTable(this);
@@ -11941,6 +12845,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettingsRows,
     llmProviders,
     llmModels,
+    translationPreferences,
+    translationCache,
     netizens,
     comments,
     commentJobs,
@@ -15718,6 +16624,9 @@ typedef $$LlmProvidersTableProcessedTableManager =
     >;
 typedef $$LlmModelsTableCreateCompanionBuilder =
     LlmModelsCompanion Function({
+      Value<int?> contextTokens,
+      Value<int?> outputTokens,
+      Value<bool> vision,
       required String id,
       required String providerId,
       required String modelId,
@@ -15728,6 +16637,9 @@ typedef $$LlmModelsTableCreateCompanionBuilder =
     });
 typedef $$LlmModelsTableUpdateCompanionBuilder =
     LlmModelsCompanion Function({
+      Value<int?> contextTokens,
+      Value<int?> outputTokens,
+      Value<bool> vision,
       Value<String> id,
       Value<String> providerId,
       Value<String> modelId,
@@ -15768,6 +16680,21 @@ class $$LlmModelsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get contextTokens => $composableBuilder(
+    column: $table.contextTokens,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get outputTokens => $composableBuilder(
+    column: $table.outputTokens,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get vision => $composableBuilder(
+    column: $table.vision,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -15826,6 +16753,21 @@ class $$LlmModelsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get contextTokens => $composableBuilder(
+    column: $table.contextTokens,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get outputTokens => $composableBuilder(
+    column: $table.outputTokens,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get vision => $composableBuilder(
+    column: $table.vision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -15884,6 +16826,19 @@ class $$LlmModelsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get contextTokens => $composableBuilder(
+    column: $table.contextTokens,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get outputTokens => $composableBuilder(
+    column: $table.outputTokens,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get vision =>
+      $composableBuilder(column: $table.vision, builder: (column) => column);
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -15953,6 +16908,9 @@ class $$LlmModelsTableTableManager
               $$LlmModelsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int?> contextTokens = const Value.absent(),
+                Value<int?> outputTokens = const Value.absent(),
+                Value<bool> vision = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> providerId = const Value.absent(),
                 Value<String> modelId = const Value.absent(),
@@ -15961,6 +16919,9 @@ class $$LlmModelsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LlmModelsCompanion(
+                contextTokens: contextTokens,
+                outputTokens: outputTokens,
+                vision: vision,
                 id: id,
                 providerId: providerId,
                 modelId: modelId,
@@ -15971,6 +16932,9 @@ class $$LlmModelsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int?> contextTokens = const Value.absent(),
+                Value<int?> outputTokens = const Value.absent(),
+                Value<bool> vision = const Value.absent(),
                 required String id,
                 required String providerId,
                 required String modelId,
@@ -15979,6 +16943,9 @@ class $$LlmModelsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LlmModelsCompanion.insert(
+                contextTokens: contextTokens,
+                outputTokens: outputTokens,
+                vision: vision,
                 id: id,
                 providerId: providerId,
                 modelId: modelId,
@@ -16053,6 +17020,435 @@ typedef $$LlmModelsTableProcessedTableManager =
       (LlmModelRow, $$LlmModelsTableReferences),
       LlmModelRow,
       PrefetchHooks Function({bool providerId})
+    >;
+typedef $$TranslationPreferencesTableCreateCompanionBuilder =
+    TranslationPreferencesCompanion Function({
+      Value<String> requestFormat,
+      Value<int> id,
+      required bool enabled,
+      Value<String?> model,
+      required String source,
+      required String target,
+      required String tone,
+      required bool automatic,
+    });
+typedef $$TranslationPreferencesTableUpdateCompanionBuilder =
+    TranslationPreferencesCompanion Function({
+      Value<String> requestFormat,
+      Value<int> id,
+      Value<bool> enabled,
+      Value<String?> model,
+      Value<String> source,
+      Value<String> target,
+      Value<String> tone,
+      Value<bool> automatic,
+    });
+
+class $$TranslationPreferencesTableFilterComposer
+    extends Composer<_$AppDatabase, $TranslationPreferencesTable> {
+  $$TranslationPreferencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get requestFormat => $composableBuilder(
+    column: $table.requestFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tone => $composableBuilder(
+    column: $table.tone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get automatic => $composableBuilder(
+    column: $table.automatic,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TranslationPreferencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TranslationPreferencesTable> {
+  $$TranslationPreferencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get requestFormat => $composableBuilder(
+    column: $table.requestFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get model => $composableBuilder(
+    column: $table.model,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tone => $composableBuilder(
+    column: $table.tone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get automatic => $composableBuilder(
+    column: $table.automatic,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TranslationPreferencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TranslationPreferencesTable> {
+  $$TranslationPreferencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get requestFormat => $composableBuilder(
+    column: $table.requestFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get model =>
+      $composableBuilder(column: $table.model, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<String> get tone =>
+      $composableBuilder(column: $table.tone, builder: (column) => column);
+
+  GeneratedColumn<bool> get automatic =>
+      $composableBuilder(column: $table.automatic, builder: (column) => column);
+}
+
+class $$TranslationPreferencesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TranslationPreferencesTable,
+          TranslationPreference,
+          $$TranslationPreferencesTableFilterComposer,
+          $$TranslationPreferencesTableOrderingComposer,
+          $$TranslationPreferencesTableAnnotationComposer,
+          $$TranslationPreferencesTableCreateCompanionBuilder,
+          $$TranslationPreferencesTableUpdateCompanionBuilder,
+          (
+            TranslationPreference,
+            BaseReferences<
+              _$AppDatabase,
+              $TranslationPreferencesTable,
+              TranslationPreference
+            >,
+          ),
+          TranslationPreference,
+          PrefetchHooks Function()
+        > {
+  $$TranslationPreferencesTableTableManager(
+    _$AppDatabase db,
+    $TranslationPreferencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TranslationPreferencesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$TranslationPreferencesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TranslationPreferencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> requestFormat = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> model = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> target = const Value.absent(),
+                Value<String> tone = const Value.absent(),
+                Value<bool> automatic = const Value.absent(),
+              }) => TranslationPreferencesCompanion(
+                requestFormat: requestFormat,
+                id: id,
+                enabled: enabled,
+                model: model,
+                source: source,
+                target: target,
+                tone: tone,
+                automatic: automatic,
+              ),
+          createCompanionCallback:
+              ({
+                Value<String> requestFormat = const Value.absent(),
+                Value<int> id = const Value.absent(),
+                required bool enabled,
+                Value<String?> model = const Value.absent(),
+                required String source,
+                required String target,
+                required String tone,
+                required bool automatic,
+              }) => TranslationPreferencesCompanion.insert(
+                requestFormat: requestFormat,
+                id: id,
+                enabled: enabled,
+                model: model,
+                source: source,
+                target: target,
+                tone: tone,
+                automatic: automatic,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TranslationPreferencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TranslationPreferencesTable,
+      TranslationPreference,
+      $$TranslationPreferencesTableFilterComposer,
+      $$TranslationPreferencesTableOrderingComposer,
+      $$TranslationPreferencesTableAnnotationComposer,
+      $$TranslationPreferencesTableCreateCompanionBuilder,
+      $$TranslationPreferencesTableUpdateCompanionBuilder,
+      (
+        TranslationPreference,
+        BaseReferences<
+          _$AppDatabase,
+          $TranslationPreferencesTable,
+          TranslationPreference
+        >,
+      ),
+      TranslationPreference,
+      PrefetchHooks Function()
+    >;
+typedef $$TranslationCacheTableCreateCompanionBuilder =
+    TranslationCacheCompanion Function({
+      required String fingerprint,
+      required String translation,
+      Value<int> rowid,
+    });
+typedef $$TranslationCacheTableUpdateCompanionBuilder =
+    TranslationCacheCompanion Function({
+      Value<String> fingerprint,
+      Value<String> translation,
+      Value<int> rowid,
+    });
+
+class $$TranslationCacheTableFilterComposer
+    extends Composer<_$AppDatabase, $TranslationCacheTable> {
+  $$TranslationCacheTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get translation => $composableBuilder(
+    column: $table.translation,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TranslationCacheTableOrderingComposer
+    extends Composer<_$AppDatabase, $TranslationCacheTable> {
+  $$TranslationCacheTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get translation => $composableBuilder(
+    column: $table.translation,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TranslationCacheTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TranslationCacheTable> {
+  $$TranslationCacheTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get translation => $composableBuilder(
+    column: $table.translation,
+    builder: (column) => column,
+  );
+}
+
+class $$TranslationCacheTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TranslationCacheTable,
+          TranslationCacheData,
+          $$TranslationCacheTableFilterComposer,
+          $$TranslationCacheTableOrderingComposer,
+          $$TranslationCacheTableAnnotationComposer,
+          $$TranslationCacheTableCreateCompanionBuilder,
+          $$TranslationCacheTableUpdateCompanionBuilder,
+          (
+            TranslationCacheData,
+            BaseReferences<
+              _$AppDatabase,
+              $TranslationCacheTable,
+              TranslationCacheData
+            >,
+          ),
+          TranslationCacheData,
+          PrefetchHooks Function()
+        > {
+  $$TranslationCacheTableTableManager(
+    _$AppDatabase db,
+    $TranslationCacheTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TranslationCacheTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TranslationCacheTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TranslationCacheTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> fingerprint = const Value.absent(),
+                Value<String> translation = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TranslationCacheCompanion(
+                fingerprint: fingerprint,
+                translation: translation,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String fingerprint,
+                required String translation,
+                Value<int> rowid = const Value.absent(),
+              }) => TranslationCacheCompanion.insert(
+                fingerprint: fingerprint,
+                translation: translation,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TranslationCacheTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TranslationCacheTable,
+      TranslationCacheData,
+      $$TranslationCacheTableFilterComposer,
+      $$TranslationCacheTableOrderingComposer,
+      $$TranslationCacheTableAnnotationComposer,
+      $$TranslationCacheTableCreateCompanionBuilder,
+      $$TranslationCacheTableUpdateCompanionBuilder,
+      (
+        TranslationCacheData,
+        BaseReferences<
+          _$AppDatabase,
+          $TranslationCacheTable,
+          TranslationCacheData
+        >,
+      ),
+      TranslationCacheData,
+      PrefetchHooks Function()
     >;
 typedef $$NetizensTableCreateCompanionBuilder =
     NetizensCompanion Function({
@@ -19162,6 +20558,13 @@ class $AppDatabaseManager {
       $$LlmProvidersTableTableManager(_db, _db.llmProviders);
   $$LlmModelsTableTableManager get llmModels =>
       $$LlmModelsTableTableManager(_db, _db.llmModels);
+  $$TranslationPreferencesTableTableManager get translationPreferences =>
+      $$TranslationPreferencesTableTableManager(
+        _db,
+        _db.translationPreferences,
+      );
+  $$TranslationCacheTableTableManager get translationCache =>
+      $$TranslationCacheTableTableManager(_db, _db.translationCache);
   $$NetizensTableTableManager get netizens =>
       $$NetizensTableTableManager(_db, _db.netizens);
   $$CommentsTableTableManager get comments =>

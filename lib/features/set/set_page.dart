@@ -26,6 +26,8 @@ import '../../providers/radar_providers.dart';
 import '../../providers/settings_provider.dart';
 import 'llm_settings_section.dart';
 import 'webdav_dialog.dart';
+import 'translation_settings.dart';
+import '../../providers/translation_provider.dart';
 
 class SetPage extends ConsumerWidget {
   const SetPage({super.key});
@@ -34,6 +36,7 @@ class SetPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final translation = ref.watch(translationPreferencesProvider).value;
     final settings = ref.watch(settingsProvider).value ?? const AppSettings();
     final user =
         ref.watch(userProfileProvider).value ??
@@ -88,6 +91,17 @@ class SetPage extends ConsumerWidget {
                   title: '阅读字号',
                   subtitle: '${(settings.fontScale * 100).round()}%',
                   onTap: () => _openFontScale(context, controller, settings),
+                ),
+                _NavTile(
+                  icon: Icons.translate_rounded,
+                  title: '文章翻译',
+                  subtitle: translation?.enabled == true
+                      ? translationLabel(translation!)
+                      : '已关闭',
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const TranslationSettings(),
+                  ),
                 ),
               ],
             ),

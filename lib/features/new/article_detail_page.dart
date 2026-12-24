@@ -22,6 +22,8 @@ import '../../widgets/liquid_glass.dart';
 import '../media/media_llm_chat.dart';
 import '../media/media_player_widgets.dart';
 import 'article_body.dart';
+import 'reading_translation.dart';
+import '../../providers/translation_provider.dart';
 import '../sources/source_panels.dart';
 import 'article_toc.dart';
 import 'comment_sheet.dart';
@@ -54,6 +56,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
   double _lastScrollPixels = 0;
   String? _tocArticleId;
   String? _tocHtml;
+  ReadingTranslation? _translation;
+  bool _pluginReady = false;
   bool _detailLoading = false;
   String? _detailError;
 
@@ -143,6 +147,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
 
   @override
   void dispose() {
+    _translation?.dispose();
     releaseSourceArticle(widget.articleId);
     _dwellTimer?.cancel();
     _hushTimer?.cancel();
@@ -162,7 +167,12 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
     } catch (e) {
       if (mounted) setState(() => _detailError = e.toString());
     } finally {
-      if (mounted) setState(() => _detailLoading = false);
+      if (mounted) {
+        setState(() {
+          _detailLoading = false;
+          _pluginReady = true;
+        });
+      }
     }
   }
 
@@ -315,6 +325,25 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
       );
     }
 
+    final prefs = ref.watch(translationPreferencesProvider).value;
+    if (prefs == null ||
+        !prefs.enabled ||
+        (article.source.kind == 'plugin' &&
+            (!_pluginReady || _detailLoading))) {
+      _translation?.dispose();
+      _translation = null;
+    } else if (_translation?.matches(article, prefs) != true) {
+      _translation?.dispose();
+      _translation = ReadingTranslation(
+        article,
+        prefs,
+        ref.read(translatorProvider),
+        () {
+          if (mounted) setState(() {});
+        },
+      );
+    }
+    final translation = _translation;
     final bookmarked = ref.watch(isBookmarkedProvider(article.id));
     final commentActivity =
         ref.watch(commentActivityProvider)[article.id] ??
@@ -420,7 +449,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                             ),
                             const SizedBox(height: 20),
                             Text(
-                              displayTitle,
+                              translation?.display(displayTitle) ??
+                                  displayTitle,
                               style: theme.textTheme.displayMedium?.copyWith(
                                 fontSize: 26,
                                 height: 1.24,
@@ -434,7 +464,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                             if (article.showSummaryAsLead) ...[
                               const SizedBox(height: 16),
                               Text(
-                                displaySummary,
+                                translation?.display(displaySummary) ??
+                                    displaySummary,
                                 style: theme.textTheme.bodyLarge?.copyWith(
                                   color: secondaryText,
                                   height: 1.65,
@@ -519,7 +550,29 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                                 ),
                               ),
                             ],
+                            if (translation?.progress != null ||
+                                translation?.error != null)
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      translation!.error ??
+                                          translation.progress!,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: translation.progress != null
+                                        ? translation.stop
+                                        : translation.start,
+                                    child: Text(
+                                      translation.error == null ? '停止' : '重试',
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ArticleBody(
+                              translatedHtml: translation?.html,
                               article: article,
                               tocEntries: _tocEntries,
                             ),
@@ -607,6 +660,17 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage> {
                             onTap: () => _leaveDetail(context),
                           ),
                           const Spacer(),
+                          if (translation != null)
+                            _TopBarIconButton(
+                              icon: translation.icon,
+                              progress: translation.progress != null
+                                  ? translation.fraction ?? 0
+                                  : null,
+                              tooltip: translation.tooltip,
+                              overCover: overCover,
+                              active: translation.html != null,
+                              onTap: translation.cycle,
+                            ),
                           if (isWideDesk) ...[
                             _TopBarIconButton(
                               icon: bookmarked
@@ -861,6 +925,7 @@ class _TopBarIconButton extends StatefulWidget {
     this.overCover = false,
     this.active = false,
     this.iconSize = 20,
+    this.progress,
   });
 
   final IconData icon;
@@ -869,6 +934,7 @@ class _TopBarIconButton extends StatefulWidget {
   final bool overCover;
   final bool active;
   final double iconSize;
+  final double? progress;
 
   @override
   State<_TopBarIconButton> createState() => _TopBarIconButtonState();
@@ -906,25 +972,37 @@ class _TopBarIconButtonState extends State<_TopBarIconButton> {
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Center(
-              child: AnimatedScale(
-                scale: _pressed ? 0.88 : 1.0,
-                duration: const Duration(milliseconds: 120),
-                curve: Curves.easeOut,
-                child: Icon(
-                  widget.icon,
-                  size: widget.iconSize,
-                  color: baseInk.withValues(alpha: alpha),
-                  shadows: widget.overCover
-                      ? [
-                          Shadow(
-                            color: Colors.black.withValues(alpha: 0.36),
-                            blurRadius: 8,
-                          ),
-                        ]
-                      : null,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (widget.progress != null)
+                  SizedBox.square(
+                    dimension: 30,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.5,
+                      value: widget.progress == 0 ? null : widget.progress,
+                      color: baseInk.withValues(alpha: 0.7),
+                    ),
+                  ),
+                AnimatedScale(
+                  scale: _pressed ? 0.88 : 1.0,
+                  duration: const Duration(milliseconds: 120),
+                  curve: Curves.easeOut,
+                  child: Icon(
+                    widget.icon,
+                    size: widget.iconSize,
+                    color: baseInk.withValues(alpha: alpha),
+                    shadows: widget.overCover
+                        ? [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: 0.36),
+                              blurRadius: 8,
+                            ),
+                          ]
+                        : null,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

@@ -244,7 +244,13 @@ class LlmProvider {
 }
 
 class LlmModel {
+  final int? contextTokens;
+  final int? outputTokens;
+  final bool vision;
   const LlmModel({
+    this.contextTokens,
+    this.outputTokens,
+    this.vision = false,
     required this.id,
     required this.providerId,
     required this.modelId,
@@ -269,6 +275,9 @@ class LlmModel {
     int? sortOrder,
   }) {
     return LlmModel(
+      contextTokens: contextTokens,
+      outputTokens: outputTokens,
+      vision: vision,
       id: id ?? this.id,
       providerId: providerId ?? this.providerId,
       modelId: modelId ?? this.modelId,

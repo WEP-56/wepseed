@@ -18,6 +18,8 @@ part 'app_database.g.dart';
     AppSettingsRows,
     LlmProviders,
     LlmModels,
+    TranslationPreferences,
+    TranslationCache,
     Netizens,
     Comments,
     CommentJobs,
@@ -34,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -137,6 +139,24 @@ class AppDatabase extends _$AppDatabase {
         } finally {
           if (fk) await customStatement('PRAGMA foreign_keys = ON');
         }
+      }
+      if (from == 11) {
+        await m.addColumn(translationPreferences, translationPreferences.requestFormat);
+      }
+      if (from < 11) {
+        await transaction(() async {
+          await m.createTable(translationPreferences);
+          await m.createTable(translationCache);
+          if (from >= 2) {
+            if (await _hasColumn('llm_models', 'id')) {
+              await m.addColumn(llmModels, llmModels.contextTokens);
+              await m.addColumn(llmModels, llmModels.outputTokens);
+              await m.addColumn(llmModels, llmModels.vision);
+            } else {
+              await m.createTable(llmModels);
+            }
+          }
+        });
       }
     },
   );

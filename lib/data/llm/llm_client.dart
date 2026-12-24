@@ -25,8 +25,12 @@ class LlmRequestConfig {
     this.maxConcurrent = 1,
     this.requestsPerMinute = 10,
     this.onQueuePhase,
+    this.structuredOutput = false,
+    this.cancelled,
   });
 
+  final bool structuredOutput;
+  final bool Function()? cancelled;
   final String? providerId;
   final LlmProtocol protocol;
   final String baseUrl;
@@ -44,6 +48,8 @@ class LlmRequestConfig {
   }) {
     return LlmRequestConfig(
       providerId: providerId,
+      structuredOutput: structuredOutput,
+      cancelled: cancelled,
       protocol: protocol,
       baseUrl: baseUrl,
       modelId: modelId,

@@ -27,6 +27,7 @@ class HttpLlmClient implements LlmClient {
       throw LlmException('模型返回为空');
     }
     _validateModelText(raw);
+    if (config.structuredOutput) return raw;
     final text = sanitizeLlmCommentText(raw);
     if (text.isEmpty) {
       throw LlmException('模型只返回了思考过程，没有可用评论');
@@ -73,6 +74,7 @@ class HttpLlmClient implements LlmClient {
       },
       body: body,
       timeout: config.timeout,
+      cancelled: config.cancelled,
     );
     final responseBody = _decodeUtf8Body(res);
     final data = _decodeMap(res, responseBody);
@@ -151,6 +153,7 @@ class HttpLlmClient implements LlmClient {
       },
       body: body,
       timeout: config.timeout,
+      cancelled: config.cancelled,
     );
     final responseBody = _decodeUtf8Body(res);
     final data = _decodeMap(res, responseBody);
@@ -221,6 +224,7 @@ class HttpLlmClient implements LlmClient {
       },
       body: body,
       timeout: config.timeout,
+      cancelled: config.cancelled,
     );
     final responseBody = _decodeUtf8Body(res);
     final data = _decodeMap(res, responseBody);
@@ -266,6 +270,7 @@ class HttpLlmClient implements LlmClient {
     required Map<String, String> headers,
     required Map<String, dynamic> body,
     required Duration timeout,
+    required bool Function()? cancelled,
   }) async {
     final params = Map<String, dynamic>.of(body);
     Object? lastError;
@@ -274,6 +279,7 @@ class HttpLlmClient implements LlmClient {
         final delayMs = attempt == 1 ? 400 : 1200;
         await Future<void>.delayed(Duration(milliseconds: delayMs));
       }
+      if (cancelled?.call() == true) throw LlmException('请求已取消');
       try {
         final res = await _client
             .post(uri, headers: headers, body: jsonEncode(params))

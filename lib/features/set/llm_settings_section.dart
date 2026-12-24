@@ -411,7 +411,14 @@ class _ProviderEditorSheetState extends ConsumerState<_ProviderEditorSheet> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(m.displayName),
-                  subtitle: Text(m.modelId),
+                  subtitle: Text(
+                    [
+                      m.modelId,
+                      if (m.contextTokens != null) '上下文 ${m.contextTokens}',
+                      if (m.outputTokens != null) '输出 ${m.outputTokens}',
+                      if (m.vision) '视觉',
+                    ].join(' · '),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -422,9 +429,12 @@ class _ProviderEditorSheetState extends ConsumerState<_ProviderEditorSheet> {
                         ),
                       IconButton(
                         icon: const Icon(Icons.delete_outline, size: 20),
-                        onPressed: () => ref
-                            .read(llmConfigControllerProvider)
-                            .deleteModel(m.id),
+                        onPressed: () async {
+                          await ref
+                              .read(llmConfigControllerProvider)
+                              .deleteModel(m.id);
+                          if (mounted) setState(() => _modelsPinned = null);
+                        },
                       ),
                     ],
                   ),
@@ -519,6 +529,9 @@ class _ProviderEditorSheetState extends ConsumerState<_ProviderEditorSheet> {
             ? result.modelId
             : result.displayName,
         isDefault: result.isDefault,
+        contextTokens: result.contextTokens,
+        outputTokens: result.outputTokens,
+        vision: result.vision,
         sortOrder: existing?.sortOrder ?? 0,
       );
       await ref.read(llmConfigControllerProvider).upsertModel(model);
@@ -601,7 +614,7 @@ class _ProviderEditorSheetState extends ConsumerState<_ProviderEditorSheet> {
           modelId: model.modelId,
           apiKey: key,
           timeout: const Duration(seconds: 20),
-          maxTokens: 16,
+          maxTokens: (model.outputTokens ?? 128).clamp(1, 128),
           temperature: 0,
         ),
       );
@@ -658,7 +671,12 @@ class _ProviderEditorSheetState extends ConsumerState<_ProviderEditorSheet> {
 // ── Model editor dialog (owns controllers; reliable pop result) ──
 
 class _ModelEditResult {
+  final int? contextTokens, outputTokens;
+  final bool vision;
   const _ModelEditResult({
+    required this.contextTokens,
+    required this.outputTokens,
+    required this.vision,
     required this.modelId,
     required this.displayName,
     required this.isDefault,
@@ -682,6 +700,10 @@ class _ModelEditorDialogState extends State<_ModelEditorDialog> {
   late final TextEditingController _idCtrl;
   late final TextEditingController _nameCtrl;
   late bool _isDefault;
+  late bool _vision;
+  final _contextSize = TextEditingController();
+  final _outputSize = TextEditingController();
+  String? _error;
 
   @override
   void initState() {
@@ -689,19 +711,35 @@ class _ModelEditorDialogState extends State<_ModelEditorDialog> {
     final e = widget.existing;
     _idCtrl = TextEditingController(text: e?.modelId ?? '');
     _nameCtrl = TextEditingController(text: e?.displayName ?? '');
+    _contextSize.text = e?.contextTokens?.toString() ?? '';
+    _outputSize.text = e?.outputTokens?.toString() ?? '';
+    _vision = e?.vision ?? false;
     _isDefault = e?.isDefault ?? (e == null);
   }
 
   @override
   void dispose() {
+    _contextSize.dispose();
+    _outputSize.dispose();
     _idCtrl.dispose();
     _nameCtrl.dispose();
     super.dispose();
   }
 
   void _submit() {
+    final window = int.tryParse(_contextSize.text.trim());
+    final output = int.tryParse(_outputSize.text.trim());
+    if ((_contextSize.text.trim().isNotEmpty && (window ?? 0) <= 0) ||
+        (_outputSize.text.trim().isNotEmpty && (output ?? 0) <= 0) ||
+        (window != null && output != null && output > window)) {
+      setState(() => _error = '请填写正整数，最大输出不能超过上下文');
+      return;
+    }
     Navigator.of(context).pop(
       _ModelEditResult(
+        contextTokens: window,
+        outputTokens: output,
+        vision: _vision,
         modelId: _idCtrl.text.trim(),
         displayName: _nameCtrl.text.trim(),
         isDefault: _isDefault,
@@ -733,6 +771,28 @@ class _ModelEditorDialogState extends State<_ModelEditorDialog> {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _submit(),
               decoration: const InputDecoration(labelText: '显示名（可空，默认用 ID）'),
+            ),
+            for (final field in [
+              (_contextSize, '上下文窗口'),
+              (_outputSize, '最大输出'),
+            ])
+              TextField(
+                controller: field.$1,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: field.$2,
+                  suffixText: 'tokens',
+                  hintText: '可选，留空使用默认值',
+                ),
+              ),
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('支持视觉输入'),
+              subtitle: const Text('记录模型能力，文章翻译仅发送文字'),
+              value: _vision,
+              onChanged: (v) => setState(() => _vision = v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

@@ -41,6 +41,7 @@ class LlmConfigController {
 
   Future<void> deleteProvider(String id) async {
     await _ref.read(llmProviderRepositoryProvider).deleteProvider(id);
+    _ref.invalidate(allLlmModelsProvider);
   }
 
   Future<void> upsertModel(LlmModel m) async {

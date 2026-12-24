@@ -84,6 +84,10 @@ class _ProviderLane {
       _starts.removeFirst();
     }
 
+    while (_queue.isNotEmpty && _queue.first.config.cancelled?.call() == true) {
+      _queue.removeFirst().completer.completeError(LlmException('请求已取消'));
+    }
+    if (_queue.isEmpty) return;
     final next = _queue.first;
     final concurrency = next.config.maxConcurrent.clamp(1, 8);
     final rpm = next.config.requestsPerMinute.clamp(1, 1000);

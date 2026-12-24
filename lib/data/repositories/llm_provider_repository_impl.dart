@@ -100,6 +100,9 @@ class LlmProviderRepositoryImpl implements LlmProviderRepository {
           .into(_db.llmModels)
           .insert(
             LlmModelsCompanion.insert(
+              contextTokens: Value(model.contextTokens),
+              outputTokens: Value(model.outputTokens),
+              vision: Value(model.vision),
               id: model.id,
               providerId: model.providerId,
               modelId: model.modelId,
@@ -146,6 +149,9 @@ class LlmProviderRepositoryImpl implements LlmProviderRepository {
 
   LlmModel _mapModel(LlmModelRow row) {
     return LlmModel(
+      contextTokens: row.contextTokens,
+      outputTokens: row.outputTokens,
+      vision: row.vision,
       id: row.id,
       providerId: row.providerId,
       modelId: row.modelId,

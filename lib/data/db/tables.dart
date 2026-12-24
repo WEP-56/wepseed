@@ -215,8 +215,32 @@ class LlmProviders extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+@DataClassName('TranslationPreference')
+class TranslationPreferences extends Table {
+  TextColumn get requestFormat => text().withDefault(const Constant('auto'))();
+  IntColumn get id => integer()();
+  BoolColumn get enabled => boolean()();
+  TextColumn get model => text().nullable()();
+  TextColumn get source => text()();
+  TextColumn get target => text()();
+  TextColumn get tone => text()();
+  BoolColumn get automatic => boolean()();
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class TranslationCache extends Table {
+  TextColumn get fingerprint => text()();
+  TextColumn get translation => text()();
+  @override
+  Set<Column<Object>> get primaryKey => {fingerprint};
+}
+
 @DataClassName('LlmModelRow')
 class LlmModels extends Table {
+  IntColumn get contextTokens => integer().nullable()();
+  IntColumn get outputTokens => integer().nullable()();
+  BoolColumn get vision => boolean().withDefault(const Constant(false))();
   TextColumn get id => text()();
   TextColumn get providerId => text().references(LlmProviders, #id)();
   TextColumn get modelId => text()();
