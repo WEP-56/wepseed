@@ -1,0 +1,49 @@
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/pages.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: website
+        run: |
+          npm ci
+          npm run build -- --base ./ --outDir dist/preview
+          cp home/* dist/
+      - name: Link latest installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          urls=$(gh release view --json assets --jq '.assets[].url')
+          windows=$(grep -E -- '-windows-x64-setup\.exe$' <<< "$urls")
+          android=$(grep -E -- '-arm64-v8a\.apk$' <<< "$urls")
+          sed -i "s|WINDOWS_URL|$windows|g;s|ANDROID_URL|$android|g" website/dist/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+      - uses: actions/deploy-pages@v4
+        id: deploy

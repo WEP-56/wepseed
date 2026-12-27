@@ -1,0 +1,958 @@
+@import "tailwindcss";
+
+/* ───────── 字体 ─────────
+   Inter 管西文，思源黑体管中文（安卓端的系统回退就是它）。
+   引号、破折号、省略号中西共用码位，单独拆成 Inter Marks，只在英文段落里启用。 */
+@font-face {
+  font-family: "Inter";
+  src: url("./assets/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Marks";
+  src: url("./assets/fonts/inter-marks.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Wepseed Han";
+  src: url("./assets/fonts/noto-sans-sc.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* ───────── token：lib/core/theme/app_colors.dart ───────── */
+:root {
+  color-scheme: light;
+  /* 桌板：哑光，光从上方偏右落下来 */
+  --desk: #e6e6e7;
+  --desk-lit: rgb(255 255 255 / 0.36);
+  --desk-dim: rgb(20 20 24 / 0.06);
+  --rim: rgb(255 255 255 / 0.45);
+  --rim-top: rgb(255 255 255 / 0.9);
+  /* 纸：不透明，永远比桌板亮；--shade 是压在下面的纸沉下去的颜色 */
+  --canvas: #fafafa;
+  --paper: #ffffff;
+  --shade: #d6d6d9;
+  --cut: #ffffff;
+  --cut-face: rgb(0 0 0 / 0.03);
+  --card: #ffffff;
+  --wash: #f2f2f2;
+  --ink: #0f0f0f;
+  --ink-2: #737373;
+  --ink-3: #a3a3a3;
+  --line: rgb(0 0 0 / 0.1);
+  --hair: rgb(0 0 0 / 0.07);
+  --ring: #dbdbdb;
+  --solid: #000000;
+  --on-solid: #ffffff;
+  --hero: #000000;
+  --plate-edge: transparent;
+  --plate-lift: 0%;
+  --t0: #f4f4f4;
+  --t1: #f7f7f7;
+  --t2: #f1f1f1;
+  --t3: #efefef;
+  --t4: #f5f5f5;
+  --t5: #f3f3f3;
+  --glass-a: rgb(255 255 255 / 0.88);
+  --glass-b: rgb(255 255 255 / 0.74);
+  --glass-c: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-rim: rgb(0 0 0 / 0.07);
+  --glass-shadow: rgb(0 0 0 / 0.09);
+  --drop: rgb(0 0 0 / 0.055);
+  --cast: rgb(0 0 0 / 0.1);
+  --cast-near: rgb(24 24 28 / 0.09);
+  --cast-mid: rgb(24 24 28 / 0.055);
+  --cast-far: rgb(24 24 28 / 0.085);
+  --faint: 0.1;
+  --out: #c9c9cc;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* 桌板不能是死黑：比黑更暗的地方不存在，影子就没处落 */
+  --desk: #151516;
+  --desk-lit: rgb(255 255 255 / 0.035);
+  --desk-dim: rgb(0 0 0 / 0.24);
+  --rim: rgb(255 255 255 / 0.05);
+  --rim-top: rgb(255 255 255 / 0.13);
+  --canvas: #1d1d1e;
+  --paper: #202021;
+  --shade: #131314;
+  --cut: rgb(255 255 255 / 0.15);
+  --cut-face: rgb(255 255 255 / 0.02);
+  --card: #262627;
+  --wash: #2b2b2c;
+  --ink: #f5f5f5;
+  --ink-2: #c4c4c4;
+  --ink-3: #9a9a9a;
+  --line: rgb(255 255 255 / 0.1);
+  --hair: rgb(255 255 255 / 0.08);
+  --ring: rgb(255 255 255 / 0.16);
+  --solid: #ffffff;
+  --on-solid: #000000;
+  --hero: #000000;
+  --plate-edge: rgb(255 255 255 / 0.08);
+  /* 纸面抬亮了，圆标的底色跟着提一档，不然会融进纸里 */
+  --plate-lift: 15%;
+  --t0: #232324;
+  --t1: #272728;
+  --t2: #212122;
+  --t3: #252526;
+  --t4: #222223;
+  --t5: #242425;
+  --glass-a: rgb(255 255 255 / 0.14);
+  --glass-b: rgb(255 255 255 / 0.1);
+  --glass-c: rgb(255 255 255 / 0.04);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-rim: rgb(0 0 0 / 0.4);
+  --glass-shadow: rgb(0 0 0 / 0.38);
+  --drop: rgb(255 255 255 / 0.12);
+  --cast: rgb(0 0 0 / 0.5);
+  --cast-near: rgb(0 0 0 / 0.36);
+  --cast-mid: rgb(0 0 0 / 0.22);
+  --cast-far: rgb(0 0 0 / 0.3);
+  --faint: 0.14;
+  --out: #000000;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-desk: var(--desk);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-wash: var(--wash);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-hair: var(--hair);
+  --color-ring: var(--ring);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-badge: #e11d48;
+  --font-sans: "Inter", "Wepseed Han", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ease-paper: cubic-bezier(0.22, 0.82, 0.2, 1);
+}
+
+@layer base {
+  :root {
+    --paper-ease: cubic-bezier(0.22, 0.82, 0.2, 1);
+    --paper-time: 680ms;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  body {
+    background: radial-gradient(120% 100% at 70% 0%, color-mix(in srgb, var(--out), white 10%), var(--out));
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [lang="en"] {
+    font-family: "Inter Marks", "Inter", "Wepseed Han", sans-serif;
+  }
+  [lang|="zh"] {
+    font-family: var(--font-sans);
+    text-autospace: normal;
+    text-spacing-trim: trim-start;
+  }
+  p,
+  h1,
+  h2 {
+    text-wrap: pretty;
+  }
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--ink);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+/* 中文标题里的标点收紧 */
+.tight {
+  font-feature-settings: "palt";
+}
+
+/* ───────── 窗口与桌板 ───────── */
+.window {
+  position: fixed;
+  inset: 0;
+  /* clip 而非 hidden：聚焦纸边外的元素时，桌面不会被顶走 */
+  overflow: clip;
+  border-radius: 8px;
+  /* 最上面是一层微纹，顺带打散暗部渐变的色带 */
+  background:
+    url("./assets/img/grain-desk.webp"),
+    radial-gradient(110% 120% at 70% -18%, var(--desk-lit), transparent 66%),
+    linear-gradient(200deg, transparent 36%, var(--desk-dim)),
+    var(--desk);
+  transition: transform 520ms var(--paper-ease), opacity 380ms ease;
+}
+/* 窗口外圈的受光内描边：顶边最亮，两侧和底边几乎没有 */
+.window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim);
+  pointer-events: none;
+}
+/* 窄窗的纸页铺满窗口，描边会直接压在封面照片上，换成中性的一线灰 */
+.window[data-narrow="true"]::after {
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.2);
+}
+/* 最大化时系统会收起圆角；手机上没有窗口 */
+:root:fullscreen .window {
+  border-radius: 0;
+}
+:root:fullscreen .window::after {
+  display: none;
+}
+@media (pointer: coarse) {
+  .window {
+    border-radius: 0;
+  }
+  .window::after {
+    display: none;
+  }
+}
+/* 窄窗没有桌板，直接回到安卓端的近黑 */
+:root[data-theme="dark"] .window[data-narrow="true"] {
+  --canvas: #0a0a0a;
+  --paper: #0a0a0a;
+  --plate-edge: rgb(255 255 255 / 0.16);
+  --plate-lift: 0%;
+  --card: #181818;
+  --wash: #1c1c1c;
+  --t0: #161616;
+  --t1: #1a1a1a;
+  --t2: #141414;
+  --t3: #181818;
+  --t4: #151515;
+  --t5: #171717;
+}
+.window[data-away="true"] {
+  transform: translateY(5vh) scale(0.94);
+  opacity: 0;
+  pointer-events: none;
+}
+/* 拖拽窗口大小时不要追着跑 */
+.window[data-still="true"] .sheet,
+.window[data-still="true"] .stage {
+  transition: none;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  transition: transform 420ms var(--paper-ease);
+}
+
+.scroller {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* ───────── 底层 ───────── */
+.base-page {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  transition: opacity 200ms ease, transform 0s 280ms, visibility 0s 280ms;
+}
+.base-page[data-on="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 460ms ease 60ms, transform 520ms var(--paper-ease) 60ms, visibility 0s;
+}
+/* 滚动时，内容在纸页上沿淡出 */
+.top-fade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(var(--canvas) 24%, transparent);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.base-page[data-scrolled="true"] .top-fade {
+  opacity: 1;
+}
+
+/* ───────── 纸页 ─────────
+   纸边不描线。三样东西让它有厚度：
+   上沿一道 1px 的切口接住光；左侧向下一层投出一大片软影；压在下面的纸沉下去一点。 */
+.sheet {
+  --face: var(--paper);
+  --sheet: color-mix(in srgb, var(--face), var(--shade) var(--sink, 0%));
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: clip;
+  /* 与窗口同一个圆角，像一起裁出来的 */
+  border-radius: 8px 8px 0 0;
+  background: url("./assets/img/grain-paper.webp") var(--sheet);
+  box-shadow:
+    -1px 1px 4px -1px var(--cast-near),
+    -10px 4px 28px -4px var(--cast-mid),
+    -40px 30px 90px -12px var(--cast-far);
+  transition:
+    transform var(--paper-time) var(--paper-ease),
+    width var(--paper-time) var(--paper-ease),
+    translate 420ms var(--paper-ease),
+    background-color 600ms ease;
+  will-change: transform;
+}
+/* 最底下这张平躺在桌上，没有悬空，影子只有薄薄一层 */
+.sheet[data-base="true"] {
+  --face: var(--canvas);
+  box-shadow:
+    -1px 1px 3px -1px var(--cast-near),
+    -4px 6px 18px -6px var(--cast-mid);
+}
+/* 上沿的切口：一线受光，紧接着是微微背光的纸面 */
+.sheet::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  z-index: 6;
+  border-radius: inherit;
+  background: linear-gradient(var(--cut-face), transparent 14px);
+  box-shadow: inset 0 1px 0 var(--cut);
+  pointer-events: none;
+}
+.sheet[data-flat="true"] {
+  border-radius: 0;
+}
+.sheet[data-flat="true"]::after {
+  display: none;
+}
+.sheet[data-flat="true"][data-mode="under"] .sheet-body {
+  opacity: 0.6;
+}
+.sheet-body {
+  position: absolute;
+  inset: 0 auto 0 0;
+  contain: layout style;
+  transition: opacity 320ms ease 120ms, translate var(--paper-time) var(--paper-ease);
+}
+.sheet[data-mode="spine"] .sheet-body,
+.sheet[data-mode="edge"]:not([data-flat="true"]) .sheet-body {
+  opacity: 0;
+  transition: opacity 260ms ease, translate var(--paper-time) var(--paper-ease);
+}
+
+/* 纸脊 */
+.spine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 20px;
+  color: var(--ink-3);
+  opacity: 0;
+  pointer-events: none;
+  outline-offset: -6px;
+  transition: opacity 200ms ease, color 320ms ease, transform 420ms var(--paper-ease);
+}
+.sheet[data-mode="spine"] .spine,
+.sheet[data-mode="edge"]:not([data-flat="true"]) .spine {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 420ms ease 220ms, color 320ms ease, transform 420ms var(--paper-ease);
+}
+.spine:hover {
+  color: var(--ink);
+}
+/* 指到纸脊时，那张纸往外探一点 */
+.sheet:has(> .spine:hover) {
+  translate: -6px 0;
+}
+.spine-title {
+  writing-mode: vertical-rl;
+  max-height: calc(100% - 200px);
+  overflow: hidden;
+  white-space: nowrap;
+  margin-right: 2px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  padding-bottom: 28px;
+}
+.spine-title[data-big="true"] {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* 纸页右上角的一小排动作，正文从它下面淡出 */
+.sheet-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  height: 76px;
+  padding: 0 20px 12px 24px;
+  pointer-events: none;
+}
+.sheet-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--sheet) 46%, transparent);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.sheet[data-scrolled="true"] .sheet-bar:not([data-bare="true"])::before {
+  opacity: 1;
+}
+.sheet-bar > * {
+  position: relative;
+  pointer-events: auto;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  transition: color 240ms ease, background-color 240ms ease, transform 160ms ease;
+}
+.icon-button:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+.icon-button:active {
+  transform: scale(0.94);
+}
+.icon-button[data-on="true"],
+.icon-button.glass {
+  color: var(--ink);
+}
+
+/* ───────── 液态玻璃：lib/widgets/liquid_glass.dart ───────── */
+.glass {
+  background: linear-gradient(135deg, var(--glass-a) 0%, var(--glass-b) 45%, var(--glass-c) 100%);
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  border: 0.6px solid var(--glass-edge);
+  box-shadow:
+    0 0 0 0.5px var(--glass-rim),
+    0 10px 30px -6px var(--glass-shadow),
+    0 2px 6px -2px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 -10px 18px -14px var(--glass-rim);
+}
+
+/* 压在照片上的小玻璃，密度高一点，图标才站得住 */
+.glass[data-dense="true"] {
+  --glass-a: rgb(255 255 255 / 0.94);
+  --glass-b: rgb(255 255 255 / 0.86);
+  --glass-c: rgb(255 255 255 / 0.78);
+}
+:root[data-theme="dark"] .glass[data-dense="true"] {
+  --glass-a: rgb(40 40 40 / 0.86);
+  --glass-b: rgb(28 28 28 / 0.82);
+  --glass-c: rgb(20 20 20 / 0.78);
+}
+
+.glass [role="radio"][aria-checked="false"] {
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 7px;
+  border-radius: 28px;
+  transform: translateX(-50%);
+}
+.dock[data-hidden="true"] {
+  transform: translateX(-50%) translateY(90px);
+  opacity: 0;
+}
+.dock-item {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  /* 半透明的墨色，会跟着玻璃后面的明暗走 */
+  color: color-mix(in srgb, var(--ink) 58%, transparent);
+  transition: color 320ms ease;
+}
+.dock-item:hover {
+  color: var(--ink);
+}
+.dock-item[aria-current="page"] {
+  color: var(--ink);
+}
+.dock-drop {
+  position: absolute;
+  top: 5.4px;
+  bottom: 5.4px;
+  border-radius: 20px;
+  background: var(--drop);
+  box-shadow: inset 0 0.5px 0 var(--glass-edge), inset 0 -0.5px 0 var(--glass-rim);
+}
+
+/* ───────── 窗口按钮 ───────── */
+.controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 70;
+  display: flex;
+  opacity: calc(var(--faint) + (1 - var(--faint)) * var(--near, 0));
+  transition: opacity 520ms ease;
+}
+.controls:has(:focus-visible) {
+  opacity: 1;
+}
+/* 窄窗里按钮会压在封面照片上，浮现时垫一层磨砂 */
+.window[data-narrow="true"] .controls::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.window[data-hush="true"] .controls {
+  opacity: 0;
+  transition-duration: 1800ms;
+}
+/* 可点范围顶到窗口边角，看得见的只是中间那枚小胶囊 */
+.control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 24px;
+  color: var(--ink-2);
+  transition: color 260ms ease;
+}
+.control::before {
+  content: "";
+  position: absolute;
+  inset: 3px 4px;
+  border-radius: 9px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 260ms ease, transform 360ms var(--paper-ease);
+}
+.control:hover {
+  color: var(--ink);
+}
+.control:hover::before {
+  opacity: 0.08;
+  transform: none;
+}
+.control:active::before {
+  opacity: 0.14;
+}
+.control:focus-visible {
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.control svg {
+  position: relative;
+}
+.half {
+  transform-origin: 5px 5px;
+  transition: transform 520ms var(--paper-ease);
+}
+.half[data-dark="true"] {
+  transform: rotate(180deg);
+}
+
+/* 换主题：整张桌子一起淡过去 */
+:root[data-switching] *,
+:root[data-switching] *::before,
+:root[data-switching] *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 520ms;
+  animation-timing-function: ease;
+}
+
+/* 读着读着手停下来了：把工具收走，只留纸面 */
+.hush {
+  transition: transform 520ms var(--paper-ease), opacity 320ms ease;
+}
+.window[data-hush="true"] .hush {
+  opacity: 0;
+  transition: transform 520ms var(--paper-ease), opacity 1800ms ease;
+}
+
+/* ───────── 刻度标尺：lib/widgets/edge_scrubber.dart ───────── */
+.ruler {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: 3;
+  width: 46px;
+  height: min(50%, 420px);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: opacity 360ms ease;
+}
+.ruler-tick {
+  position: absolute;
+  left: 17px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 99px;
+  background: var(--ink);
+  transition: width 260ms ease-out, opacity 260ms ease-out;
+}
+.ruler-label {
+  position: absolute;
+  left: 46px;
+  max-width: 220px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 0.5px solid var(--line);
+  background: color-mix(in srgb, var(--sheet) 95%, transparent);
+  box-shadow: 0 4px 14px -2px var(--cast);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-6px, -50%);
+  transition: opacity 260ms ease, transform 320ms var(--paper-ease), top 320ms var(--paper-ease);
+}
+.ruler-label[data-on="true"] {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+
+/* ───────── 阅读 ───────── */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 560ms var(--paper-ease), opacity 260ms ease, visibility 0s 560ms;
+}
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 560ms var(--paper-ease), opacity 480ms ease 100ms, visibility 0s;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reading {
+  font-size: calc(17px * var(--scale, 1));
+  line-height: 1.95;
+}
+.reading [lang="en"] {
+  line-height: 1.74;
+  letter-spacing: -0.003em;
+}
+.reading-tr {
+  padding-top: 0.5em;
+  color: var(--ink-2);
+  transition: color 480ms ease, padding 560ms var(--paper-ease);
+}
+[data-reading="t"] .reading-tr {
+  padding-top: 0;
+  color: var(--ink);
+}
+.passage {
+  position: relative;
+}
+.passage[data-kind="p"],
+.passage[data-kind="ol"] {
+  margin-bottom: 1.45em;
+}
+.passage[data-kind="h"] {
+  margin: 3.4em 0 1.1em;
+}
+.passage[data-kind="h"]:first-child {
+  margin-top: 0;
+}
+.passage[data-kind="q"] {
+  margin: 2.6em 0;
+}
+.passage[data-kind="img"] {
+  margin: 3em 0;
+}
+.passage[data-lit="true"]::before {
+  opacity: 1;
+}
+.passage::before {
+  content: "";
+  position: absolute;
+  inset: -0.5em -1em;
+  border-radius: 12px;
+  background: var(--wash);
+  opacity: 0;
+  transition: opacity 420ms ease;
+  pointer-events: none;
+}
+.passage > * {
+  position: relative;
+}
+.prose-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  text-decoration-color: var(--ink-3);
+  transition: text-decoration-color 240ms ease;
+}
+.prose-link:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* 页边的网友圆标 */
+.margin-mark {
+  position: absolute;
+  top: 0.3em;
+  right: var(--mark, -42px);
+  opacity: 0.75;
+  transition: opacity 260ms ease, transform 260ms var(--paper-ease);
+}
+.margin-mark:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+/* ───────── 收听 ───────── */
+.cover-drift {
+  transform: scale(1.02);
+}
+.cover-drift[data-on="true"] {
+  animation: drift 46s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: scale(1.12) translate(-1.6%, 1.2%);
+  }
+}
+.cue {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.55em 0;
+  text-align: left;
+  color: var(--ink);
+  transition: color 900ms ease;
+}
+.cue-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+[data-listening="true"] .cue,
+[data-listening="true"] .cue .reading-tr {
+  color: var(--ink-3);
+}
+[data-listening="true"] .cue[data-now="true"],
+[data-listening="true"] .cue[data-now="true"] .reading-tr,
+[data-listening="true"] .cue:hover {
+  color: var(--ink);
+}
+.bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+}
+.bars i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.3);
+}
+.bars[data-on="true"] i {
+  animation: bars 1.9s ease-in-out infinite alternate;
+}
+.bars i:nth-child(2) {
+  animation-delay: -0.7s;
+}
+.bars i:nth-child(3) {
+  animation-delay: -1.3s;
+}
+.bars i:nth-child(4) {
+  animation-delay: -0.3s;
+}
+@keyframes bars {
+  0% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(0.85);
+  }
+  100% {
+    transform: scaleY(0.45);
+  }
+}
+
+/* ───────── 卡片 ───────── */
+.card {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 14px;
+  border: 0.5px solid var(--line);
+  background: var(--card);
+  transition: opacity 400ms ease, transform 160ms ease, box-shadow 500ms ease;
+}
+.card:hover {
+  box-shadow: 0 14px 40px -24px var(--cast);
+}
+.card:active {
+  transform: scale(0.985);
+}
+.card img,
+.hero img {
+  transition: transform 1400ms var(--paper-ease);
+}
+.card:hover img,
+.hero:hover img {
+  transform: scale(1.025);
+}
+.hero {
+  transition: opacity 400ms ease, transform 160ms ease;
+}
+:root[data-theme="dark"] .hero {
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.hero:active {
+  transform: scale(0.99);
+}
+/* 读过之后，底色仍是纯黑，只让图和字退后一步 */
+.hero > span,
+.hero > img {
+  transition: opacity 500ms ease;
+}
+.hero[data-read="true"] > * {
+  opacity: 0.62;
+}
+
+.typing i {
+  width: 4px;
+  height: 4px;
+  border-radius: 9px;
+  background: var(--ink-3);
+  animation: typing 1.5s ease-in-out infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.arrive {
+  animation: arrive 620ms var(--paper-ease) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.glow {
+  animation: glow 2200ms ease both;
+}
+@keyframes glow {
+  0%,
+  45% {
+    background: var(--wash);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}

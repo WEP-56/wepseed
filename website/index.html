@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#e9e9ea" />
+    <script>
+      // 赶在第一帧之前定好明暗，深色下刷新不会先闪一下白
+      try {
+        var t = JSON.parse(localStorage.getItem('wepseed.prefs') || '{}').theme || 'light';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <title>WEPSEED</title>
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABABAMAAABYR2ztAAAAMFBMVEUKCgr29vYBAQH+/v7o6Ojw8PDe3t4WFhaoqKjPz893d3e/v78wMDBRUVFmZmaNjY2imn3HAAAACXBIWXMAAAsSAAALEgHS3X78AAADjElEQVRIiYWWW2gcVRjHP87LqEXlT85ZKqgM87Jl3QvLOoW4UDlkZiFUA4fdGWjQwJDd1VjBIQ9K0ZY0qdgqFGHTVvEt4JU+VLTVPihhWbUFwTaJglJojQiKF6KhIPpQmdn7dnbzvczl/PjOf77zXYYAOGO5SMsqAARg7MC/H0TYLc9UIVB8ZtWItMNLIgBEfl6nSGNpqUAovjJknYg1BEjkhy0TUSrY4v6hDojYtqLi4ggP9DyouDkKyJjE66OAVJa4PwqIS4pFA8wwgosmabx/waAXfGYQu/vP34Ov07x+gMV/ODE39+o1ds/53MM3AmC2H4i/rxyFnPvpBUsWn9CbQI8G/R1RLr11/KJybKcs9gWA1wuwS2Z5/KxP2m+OhZjzSAvoOkier2JLJ2L6r9zjamYAYHqaq/wqC7W8XObq2Sawt7mFQS/58fc+xOTnIZwpuGML1Atcf+3NN+rGZctWW+HzMUus9QJsGxDnKGM7zuNBgNi6t5v6gC8F+Ew8ZQPhAvtWPhlGcra9xR4TmPS1ZYAHrtlNFUjoAZISsDfZ2wr4JHg85QZcT6jZtgI/Q4ckMK0TZRxvEGgAfEZPlIADdWLfuU4zFWudQGU6IsQiJZcrpddbQDvrk4GIFfazhJgyXrRyzpkBgJYQiNglAevKsf2/8EGAbQQi4ikLKE3OvZviT4WvP+p6uAOBCPoYiLmf6amWhh4g1YzEhoTw1ihlLwwC2qlQxJ0SkGuUUCstoJsPNxX4tJ7hgLNIu+TmAKDNb0ig4CddgD9mXC3UB4C7/IdsQK7oFQmxP768u1n0tfZhse/9NAf41DcVD7BPxB4IgW5Gaad9razgFt2aBVg57xz1H3fCqrO/PLcSW761V8Ukl+Fh9ng4ZNXn16s2r04bR70y3Ef1fg+s4S0Y26JUrayxRlWJ2WaYuqXHfrLy/5lWtbxPp4SJQr5Vb52EYeuuNKs21IO+dinrTrRbo9ZOGNYwCxU8/Q+XB0+rwsRUJ/6dlEtP5O47uaof5XbJwnPdvtXJB3b4j68MnY5ctJzJkz29uXuahhFWlPb1NT+8uw2gPnAEMGA7ArUdAG12WCNtmebt0IqTIDGymSdMKv49CthjUrFZINHGvgCJoF8OBZYUYZSIdDYYrGFbi3bwYzhYs1vh7LjdjHubs1uNn/VZxGTWjtRaw71oHjweYRcmzBYgVPTvgQh+D/4HNW4nE9/0PdkAAAAASUVORK5CYII=" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
