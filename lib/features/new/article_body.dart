@@ -8,6 +8,7 @@ import '../../core/utils/open_url.dart';
 import '../../data/models/models.dart';
 import '../../data/plugins/parser.dart';
 import '../../widgets/app_network_image.dart';
+import '../../widgets/image_viewer.dart';
 import 'article_toc.dart';
 
 String articleHtml(Article article) => article.source.kind == 'plugin'
@@ -74,37 +75,47 @@ class ArticleBody extends StatelessWidget {
                 }
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: isPlugin
-                        ? AppNetworkImage(
-                            url: src,
-                            source: article.source,
-                            fit: BoxFit.contain,
-                            width: double.infinity,
-                          )
-                        : CachedNetworkImage(
-                            imageUrl: src,
-                            fit: BoxFit.contain,
-                            width: double.infinity,
-                            placeholder: (_, _) => Container(
-                              height: 160,
-                              color: isDark
-                                  ? AppColors.inkSoft
-                                  : AppColors.wash,
-                            ),
-                            errorWidget: (_, _, _) => Container(
-                              height: 80,
-                              alignment: Alignment.center,
-                              color: isDark
-                                  ? AppColors.inkSoft
-                                  : AppColors.wash,
-                              child: Icon(
-                                Icons.broken_image_outlined,
-                                color: muted,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    // 全屏看图沿用同一条受控加载链路：插件源走
+                    // AppNetworkImage 的守卫加载，普通源走缓存网络图。
+                    onTap: () => showImageViewer(
+                      context,
+                      url: src,
+                      source: article.source,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: isPlugin
+                          ? AppNetworkImage(
+                              url: src,
+                              source: article.source,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                            )
+                          : CachedNetworkImage(
+                              imageUrl: src,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              placeholder: (_, _) => Container(
+                                height: 160,
+                                color: isDark
+                                    ? AppColors.inkSoft
+                                    : AppColors.wash,
+                              ),
+                              errorWidget: (_, _, _) => Container(
+                                height: 80,
+                                alignment: Alignment.center,
+                                color: isDark
+                                    ? AppColors.inkSoft
+                                    : AppColors.wash,
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: muted,
+                                ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 );
               },
